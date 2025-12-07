@@ -1,0 +1,319 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airline DCS | Dashboard</title>
+  <style>
+    :root { --bg: linear-gradient(135deg, #0f172a 0%, #132f4c 40%, #164e63 100%); --card: rgba(255, 255, 255, 0.98); --panel: #ffffff; --text: #0f172a; --muted: #4b5563; --primary: #06b6d4; --primary-dark: #0891b2; --accent: #f472b6; --warning: #f59e0b; --border: #e5e7eb; --shadow: 0 18px 60px rgba(0, 0, 0, 0.2); --radius: 14px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg) fixed; color: var(--text); min-height: 100vh; }
+    a { color: var(--primary-dark); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .shell { min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 18px 28px; display: flex; align-items: center; color: #e0f2fe; letter-spacing: 0.2px; font-weight: 700; }
+    .logo { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,0.3); border-radius: 12px; display: grid; place-items: center; margin-right: 12px; font-size: 20px; color: #22d3ee; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    main { flex: 1; padding: 24px 18px 40px; }
+    .dashboard { display: grid; grid-template-columns: 250px 1fr; gap: 16px; max-width: 1400px; margin: 0 auto; }
+    .sidebar { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.06); border-radius: 18px; color: #e2e8f0; padding: 20px 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.25); backdrop-filter: blur(6px); position: sticky; top: 16px; height: fit-content; }
+    .nav-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: #94a3b8; margin-bottom: 8px; }
+    .nav-item { padding: 10px 12px; border-radius: 10px; color: #e2e8f0; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .nav-item:hover { background: rgba(255,255,255,0.06); transform: translateX(2px); }
+    .nav-item.active { background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(14,165,233,0.25)); color: #fff; border: 1px solid rgba(34,211,238,0.35); }
+    .nav-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 12px; color: #cbd5e1; }
+
+    .dash-main { background: rgba(255,255,255,0.95); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); border: 1px solid #e2e8f0; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .search-box { flex: 1 1 320px; display: flex; align-items: center; gap: 8px; background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 8px 10px; }
+    .search-box input { border: none; background: transparent; padding: 0; box-shadow: none; width: 100%; }
+    .pill { padding: 8px 12px; border-radius: 20px; background: #e0f2fe; color: #0ea5e9; font-weight: 700; font-size: 12px; }
+    .user { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #22d3ee, #0ea5e9); display: grid; place-items: center; color: #0f172a; font-weight: 800; box-shadow: 0 8px 16px rgba(14,165,233,0.25); }
+
+    .grid { display: grid; gap: 12px; }
+    .stats { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .stat-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.05); transition: transform 0.15s ease, box-shadow 0.15s ease; position: relative; }
+    .stat-card h4 { margin: 0 0 6px; font-size: 13px; color: #475569; letter-spacing: 0.2px; }
+    .stat-card .value { font-size: 24px; font-weight: 800; color: #0f172a; }
+    .stat-card .hint { font-size: 12px; color: #6b7280; }
+    .stat-card.interactive { cursor: pointer; }
+    .stat-card.interactive:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); }
+    .stat-card.accent { background: linear-gradient(135deg, #fef3c7, #fef9c3); border-color: #fcd34d; }
+    .stat-card.accent .value { color: #92400e; }
+
+    .panel-wide { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .panel-header h3 { margin: 0; font-size: 16px; }
+    .chip { padding: 6px 10px; border-radius: 12px; background: #e2e8f0; font-size: 12px; color: #0f172a; font-weight: 700; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    th { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+    tr:hover td { background: #f8fafc; }
+    .tag { display: inline-block; padding: 4px 8px; border-radius: 10px; font-weight: 700; font-size: 11px; }
+    .tag-ok { background: #dcfce7; color: #166534; }
+    .tag-warn { background: #fef3c7; color: #92400e; }
+    .tag-bad { background: #fee2e2; color: #b91c1c; }
+
+    .cta-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cta-row .btn { width: auto; padding: 12px 18px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #22d3ee); color: #0f172a; border: none; box-shadow: 0 10px 25px rgba(6, 182, 212, 0.25); cursor: pointer; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px dashed #cbd5e1; box-shadow: none; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 30; padding: 16px; }
+    .modal { background: #fff; border-radius: 14px; width: min(900px, 100%); padding: 18px; box-shadow: var(--shadow); border: 1px solid #e5e7eb; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-header h3 { margin: 0; font-size: 16px; }
+    .close { cursor: pointer; font-weight: 800; color: #475569; }
+
+    .info-tooltip { position: fixed; padding: 10px 12px; background: #0f172a; color: #e2e8f0; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.2); font-size: 12px; z-index: 60; pointer-events: none; max-width: 240px; line-height: 1.5; border: 1px solid rgba(255,255,255,0.06); }
+    .info-tooltip.hidden { display: none; }
+
+    @media (max-width: 980px) { .dashboard { grid-template-columns: 1fr; } .sidebar { position: relative; top: auto; } .search-box { flex: 1 1 100%; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="logo">✈</div>
+      <div>
+        <div style="font-size:14px;">Airline DCS</div>
+        <div style="font-size:12px; color:#a5f3fc; opacity:0.9;">Secure crew access</div>
+      </div>
+    </header>
+
+    <main>
+      <div class="dashboard">
+        <aside class="sidebar">
+          <div class="nav-title">Menu</div>
+          <div class="nav-item active">Home</div>
+          <div class="nav-item">Flight list</div>
+          <div class="nav-item">Check-in</div>
+          <div class="nav-item">Boarding</div>
+          <div class="nav-item">Baggage</div>
+          <div class="nav-item">Weight & balance</div>
+          <div class="nav-item">Reports</div>
+          <div class="nav-item" onclick="window.location.href='login.html'">Sign out</div>
+          <div class="nav-footer">Signed in as Crew Ops</div>
+        </aside>
+
+        <section class="dash-main">
+          <div class="topbar">
+            <div class="search-box">
+              <input id="global-search" type="search" placeholder="Search flight number, date, route" />
+              <span class="pill">Live</span>
+            </div>
+            <div class="user">
+              <div class="pill" style="background:#e2e8f0; color:#0f172a;">DAC | 19 Nov 2025</div>
+              <div class="avatar">AK</div>
+            </div>
+          </div>
+
+          <div class="grid stats">
+            <div class="stat-card interactive" data-title="Flights today" data-info="Crewed sectors for this station and connections."><h4>Flights today</h4><div class="value" id="stat-flights">47</div><div class="hint">Across all stations</div></div>
+            <div class="stat-card interactive" data-title="Active check-in" data-info="Counters open right now. Fast lane at A12, B04, C08."><h4>Active check-in</h4><div class="value" id="stat-checkin">3</div><div class="hint">Open counters</div></div>
+            <div class="stat-card interactive accent" data-title="VIP & CIP" data-filter="VIP" data-info="VVIP: 8 passengers<br>CIP: 12 passengers<br>Escort requests: 6"><h4>VIP & CIP</h4><div class="value" id="stat-vip">184</div><div class="hint">Priority guests</div></div>
+            <div class="stat-card interactive" data-title="Passengers" data-info="In DCS queue incl. standby and upgrades."><h4>Passengers</h4><div class="value" id="stat-pax">500</div><div class="hint">In DCS queue</div></div>
+            <div class="stat-card interactive" data-title="Delayed flights" data-info="Monitoring threshold: +15 mins. Escalations to OCC."><h4>Delayed flights</h4><div class="value">5</div><div class="hint">Monitoring</div></div>
+            <div class="stat-card interactive" data-title="On-time rate" data-info="Calculated across last 24h departures."><h4>On-time rate</h4><div class="value">91%</div><div class="hint">Past 24h</div></div>
+          </div>
+
+          <div class="grid" style="grid-template-columns: 1.1fr 1fr; margin-top: 14px; gap: 14px;">
+            <div class="panel-wide">
+              <div class="panel-header"><h3>Search flight</h3><span class="chip">Smart filters</span></div>
+              <div class="grid" style="grid-template-columns: 1fr 1fr 1fr; gap: 8px;">
+                <input id="filter-flight" type="search" placeholder="Flight number (e.g. BG201)" />
+                <input id="filter-route" type="search" placeholder="Route (e.g. DAC-LHR)" />
+                <select id="filter-status"><option value="">Any status</option><option value="On Time">On Time</option><option value="Delay">Delay</option><option value="Boarding">Boarding</option></select>
+              </div>
+              <div class="cta-row" style="margin-top: 10px;">
+                <button class="btn" id="apply-filters" style="width:auto;">Apply filters</button>
+                <button class="btn btn-ghost" id="reset-filters" style="width:auto;">Reset</button>
+                <button class="btn" id="open-ssr" style="width:auto; background: linear-gradient(135deg, #f472b6, #fb7185); color:#fff; box-shadow: 0 10px 25px rgba(244,114,182,0.25);">SSR overview</button>
+              </div>
+            </div>
+
+            <div class="panel-wide">
+              <div class="panel-header"><h3>Focused flight</h3><span class="chip" id="focused-chip">BG201 · DAC → LHR</span></div>
+              <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:8px; font-size:13px; color:#475569;">
+                <div><strong>STD:</strong> 17:45</div>
+                <div><strong>Gate:</strong> A12</div>
+                <div><strong>Check-in:</strong> Open</div>
+                <div><strong>Seats:</strong> 268/300</div>
+                <div><strong>PAX Ready:</strong> <span class="tag tag-ok">91%</span></div>
+              </div>
+              <div class="cta-row" style="margin-top: 12px;">
+                <button class="btn" style="width:auto;">Open check-in</button>
+                <button class="btn" style="width:auto; background: linear-gradient(135deg,#c084fc,#9333ea); color:#fff; box-shadow: 0 10px 25px rgba(147,51,234,0.2);">Passenger list</button>
+                <button class="btn btn-ghost" style="width:auto;">Weight & balance</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-wide" style="margin-top: 14px;">
+            <div class="panel-header"><h3>Next departures</h3><span class="chip" id="departures-count">5 flights</span></div>
+            <div class="table-wrap" style="overflow-x:auto;">
+              <table id="departures-table">
+                <thead><tr><th>Flight</th><th>Route</th><th>STD</th><th>Gate</th><th>Status</th><th>PAX</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>© Airline DCS System — crafted for a smoother crew flow</footer>
+  </div>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal">
+      <div class="modal-header"><h3>SSR Overview</h3><span class="close" id="close-modal">×</span></div>
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 10px; margin-bottom:12px;">
+        <input type="search" placeholder="Search name or PNR" />
+        <select><option>Any SSR</option><option>WCHR</option><option>WCHS</option><option>MEDA</option></select>
+        <select><option>Any status</option><option>Confirmed</option><option>Requested</option></select>
+        <button class="btn" style="width:100%; padding:10px 12px;">Apply</button>
+      </div>
+      <div style="overflow-x:auto; max-height: 300px;">
+        <table>
+          <thead><tr><th>Passenger</th><th>PNR</th><th>SSR</th><th>Flight</th><th>Route</th><th>Seat</th><th>Status</th></tr></thead>
+          <tbody id="ssr-table"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="info-tooltip" class="info-tooltip hidden"></div>
+
+  <script>
+    const flights = [
+      { flight: 'BG201', route: 'DAC → LHR', std: '17:45', gate: 'A12', status: 'On Time', pax: '268/300' },
+      { flight: 'BG305', route: 'DAC → JFK', std: '18:20', gate: 'B04', status: 'Delay', pax: '220/280' },
+      { flight: 'BG122', route: 'DAC → DOH', std: '16:50', gate: 'C08', status: 'Boarding', pax: '140/180' },
+      { flight: 'BG409', route: 'DAC → SIN', std: '19:05', gate: 'A03', status: 'On Time', pax: '160/200' },
+      { flight: 'BG512', route: 'DAC → KUL', std: '19:30', gate: 'D01', status: 'On Time', pax: '150/190' }
+    ];
+    const ssrRows = [
+      { name: 'Md. Rahat Hossain', pnr: 'BPT9NQ', ssr: 'VVIP', flight: 'BG201', route: 'DAC-LHR', seat: '1A', status: 'Confirmed' },
+      { name: 'Rubina Chowdhury', pnr: 'CQT8LP', ssr: 'CIP', flight: 'BG201', route: 'DAC-LHR', seat: '2C', status: 'Confirmed' },
+      { name: 'Fahim Rahman', pnr: 'M7D2QK', ssr: 'WCHR', flight: 'BG305', route: 'DAC-JFK', seat: '12A', status: 'Confirmed' },
+      { name: 'Nasrin Akter', pnr: 'J8Q1LP', ssr: 'WCHS', flight: 'BG122', route: 'DAC-DOH', seat: '14C', status: 'Requested' },
+      { name: 'Emon Chowdhury', pnr: 'N1X4ZQ', ssr: 'MEDA', flight: 'BG409', route: 'DAC-SIN', seat: '2D', status: 'Confirmed' },
+      { name: 'Anika Rahman', pnr: 'P9L4WR', ssr: 'VIP', flight: 'BG512', route: 'DAC-KUL', seat: '4A', status: 'Confirmed' },
+      { name: 'Siam Mahmud', pnr: 'TRK9Q2', ssr: 'CIP', flight: 'BG305', route: 'DAC-JFK', seat: '5D', status: 'Confirmed' },
+      { name: 'Tanvir Hasan', pnr: 'QSX7PL', ssr: 'VVIP', flight: 'BG201', route: 'DAC-LHR', seat: '1C', status: 'Escort' },
+      { name: 'Omar Faruq Siddique', pnr: 'RWL5ES', ssr: 'VIP', flight: 'BG409', route: 'DAC-SIN', seat: '6F', status: 'Confirmed' },
+      { name: 'Mehnaz Jahan', pnr: 'LPS8EM', ssr: 'MEDA', flight: 'BG122', route: 'DAC-DOH', seat: '3B', status: 'Confirmed' }
+    ];
+
+    const departuresTable = document.querySelector('#departures-table tbody');
+    const departuresCount = document.getElementById('departures-count');
+
+    function renderStatusTag(status) {
+      const map = { 'On Time': 'tag tag-ok', Delay: 'tag tag-warn', Boarding: 'tag tag-bad' };
+      const cls = map[status] || 'tag';
+      return `<span class="${cls}">${status}</span>`;
+    }
+
+    function renderFlights(list) {
+      departuresTable.innerHTML = '';
+      list.forEach((f) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${f.flight}</td>
+          <td>${f.route}</td>
+          <td>${f.std}</td>
+          <td>${f.gate}</td>
+          <td>${renderStatusTag(f.status)}</td>
+          <td>${f.pax}</td>
+        `;
+        departuresTable.appendChild(row);
+      });
+      departuresCount.textContent = `${list.length} flights`;
+      if (list[0]) document.getElementById('focused-chip').textContent = `${list[0].flight} · ${list[0].route}`;
+    }
+
+    document.getElementById('apply-filters').addEventListener('click', () => {
+      const flight = document.getElementById('filter-flight').value.toLowerCase();
+      const route = document.getElementById('filter-route').value.toLowerCase();
+      const status = document.getElementById('filter-status').value;
+      const filtered = flights.filter((f) => {
+        const matchFlight = !flight || f.flight.toLowerCase().includes(flight);
+        const matchRoute = !route || f.route.toLowerCase().includes(route);
+        const matchStatus = !status || f.status === status;
+        return matchFlight && matchRoute && matchStatus;
+      });
+      renderFlights(filtered);
+    });
+
+    document.getElementById('reset-filters').addEventListener('click', () => {
+      document.getElementById('filter-flight').value = '';
+      document.getElementById('filter-route').value = '';
+      document.getElementById('filter-status').value = '';
+      renderFlights(flights);
+    });
+
+    document.getElementById('global-search').addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase();
+      const filtered = flights.filter((f) => f.flight.toLowerCase().includes(term) || f.route.toLowerCase().includes(term));
+      renderFlights(filtered.length ? filtered : flights);
+    });
+
+    // Modal
+    const modal = document.getElementById('modal');
+    function openModal(filterType) {
+      modal.style.display = 'flex';
+      renderSSR(filterType);
+    }
+    function closeModal() { modal.style.display = 'none'; }
+    document.getElementById('open-ssr').addEventListener('click', () => openModal());
+    document.getElementById('close-modal').addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+    // Info tooltips on stat cards + quick filter to SSR modal
+    const infoTooltip = document.getElementById('info-tooltip');
+    document.querySelectorAll('.stat-card.interactive').forEach((card) => {
+      card.addEventListener('mouseenter', (e) => showTooltip(card, e));
+      card.addEventListener('mousemove', (e) => positionTooltip(e));
+      card.addEventListener('mouseleave', hideTooltip);
+      card.addEventListener('click', () => {
+        hideTooltip();
+        if (card.dataset.filter) openModal(card.dataset.filter);
+      });
+    });
+
+    function showTooltip(card, event) {
+      const title = card.dataset.title || 'Details';
+      const info = card.dataset.info || '';
+      infoTooltip.innerHTML = `<strong>${title}</strong><br>${info}`;
+      infoTooltip.classList.remove('hidden');
+      positionTooltip(event);
+    }
+    function positionTooltip(e) {
+      infoTooltip.style.top = `${e.clientY + 12}px`;
+      infoTooltip.style.left = `${e.clientX + 12}px`;
+    }
+    function hideTooltip() { infoTooltip.classList.add('hidden'); }
+
+    function renderSSR(filterType) {
+      const tbody = document.getElementById('ssr-table');
+      tbody.innerHTML = '';
+      const rows = filterType ? ssrRows.filter((r) => r.ssr.toLowerCase().includes(filterType.toLowerCase())) : ssrRows;
+      if (!rows.length) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td colspan="7">No matching records</td>';
+        tbody.appendChild(tr);
+        return;
+      }
+      rows.forEach((row) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.name}</td><td>${row.pnr}</td><td>${row.ssr}</td><td>${row.flight}</td><td>${row.route}</td><td>${row.seat}</td><td>${row.status}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    renderFlights(flights);
+    renderSSR();
+  </script>
+</body>
+</html>
