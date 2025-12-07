@@ -1,0 +1,253 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aircraft List | Airline DCS</title>
+  <style>
+    :root {
+      --bg: #f7f9fc;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #4b5563;
+      --border: #e5e7eb;
+      --primary: #0d6efd;
+      --success: #16a34a;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 16px 20px; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; gap: 10px; }
+    header .logo { width: 40px; height: 40px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.2); display: grid; place-items: center; font-weight: 800; color: #22d3ee; }
+    main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+    h1 { margin: 0 0 14px; font-size: 22px; }
+    .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; box-shadow: var(--shadow); }
+    .card .label { font-size: 12px; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .card .value { font-size: 28px; font-weight: 800; }
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+    .filters input, .filters select { padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; outline: none; min-width: 220px; }
+    .filters button { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 10px 14px; cursor: pointer; font-weight: 700; box-shadow: 0 8px 16px rgba(13,110,253,0.25); }
+    .filters .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .toggle input { accent-color: var(--primary); }
+    table { width: 100%; border-collapse: collapse; background: var(--panel); box-shadow: var(--shadow); border: 1px solid var(--border); position: relative; }
+    th, td { padding: 10px 8px; border-bottom: 1px solid #edf1f6; font-size: 13px; }
+    th { text-align: left; color: #6b7280; text-transform: uppercase; letter-spacing: 0.3px; }
+    tr:hover td { background: #f8fafc; }
+    .status-pill { padding: 6px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; display: inline-flex; gap: 6px; align-items: center; }
+    .status-active { background: #dcfce7; color: #166534; }
+    .status-inactive { background: #fee2e2; color: #b91c1c; }
+    .status-maint { background: #fef3c7; color: #92400e; }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .actions button { border: none; background: #f1f5f9; border-radius: 8px; padding: 6px; cursor: pointer; }
+    .pagination { display: flex; gap: 6px; margin-top: 12px; }
+    .pagination button { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: #fff; cursor: pointer; }
+    .badge-dot { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .seatmap-pop { position: absolute; z-index: 20; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); padding: 10px; width: 320px; display: none; }
+    .seatmap-pop h4 { margin: 0 0 6px; font-size: 14px; }
+    .mini-seats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .mini-seat { width: 18px; height: 18px; border-radius: 4px; background: #0d6efd; }
+    .mini-seat.vip { background: #f59e0b; }
+    .mini-seat.wchr { background: #22c55e; }
+    .mini-seat.empty { background: #e5e7eb; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; z-index: 40; }
+    .modal { background: #fff; border-radius: 12px; padding: 16px; width: min(420px, 90%); box-shadow: 0 16px 40px rgba(0,0,0,0.2); border: 1px solid #e5e7eb; }
+    .modal h3 { margin: 0 0 8px; font-size: 16px; }
+    .modal p { margin: 6px 0 12px; font-size: 14px; color: #374151; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .modal-actions button { padding: 8px 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .modal-confirm { background: #0d6efd; color: #fff; }
+    .modal-cancel { background: #e5e7eb; color: #111827; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">✈</div>
+    <div>
+      <div style="font-size:14px;">Airline DCS</div>
+      <div style="font-size:12px; color:#a5f3fc; opacity:0.9;">Aircraft List</div>
+    </div>
+  </header>
+  <main>
+    <h1>Aircraft list</h1>
+    <div class="metrics">
+      <div class="card"><div class="label">Total Aircraft</div><div class="value" id="m-total">42</div></div>
+      <div class="card"><div class="label">Active</div><div class="value" id="m-active">30</div></div>
+      <div class="card"><div class="label">In Maintenance</div><div class="value" id="m-maint">8</div></div>
+      <div class="card"><div class="label">AOG</div><div class="value" id="m-aog">4</div></div>
+    </div>
+
+    <div class="filters">
+      <input type="search" id="search" placeholder="Search by registration, airline..." />
+      <select id="filter-status">
+        <option value="">Filter by Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+        <option value="maintenance">In Maintenance</option>
+        <option value="aog">AOG</option>
+      </select>
+      <label class="toggle"><input type="checkbox" id="configured-only" /> Show Only Configured Aircraft</label>
+      <button id="add-aircraft" onclick="window.location.href='aircraft-management.html'">Create New Aircraft</button>
+    </div>
+
+    <table id="aircraft-table">
+      <thead>
+        <tr><th>Aircraft Type</th><th>Registration</th><th>Configuration</th><th>Status</th><th>Actions</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="pagination">
+      <button id="prev">Prev</button>
+      <button class="active">1</button>
+      <button>2</button>
+      <button>3</button>
+      <button id="next">Next</button>
+    </div>
+  </main>
+
+  <div class="seatmap-pop" id="seatmap-pop">
+    <h4></h4>
+    <div class="mini-seats">
+      <div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div>
+      <div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div>
+      <div class="mini-seat wchr"></div><div class="mini-seat empty"></div><div class="mini-seat empty"></div><div class="mini-seat empty"></div><div class="mini-seat empty"></div><div class="mini-seat empty"></div>
+      <div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div><div class="mini-seat"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal">
+      <h3>Confirmation</h3>
+      <p id="confirm-text">Are you sure you want to delete this aircraft?</p>
+      <div class="modal-actions">
+        <button class="modal-cancel" id="confirm-no">No</button>
+        <button class="modal-confirm" id="confirm-yes">Yes</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let data = [
+      { type: 'Airbus A310-200 Passenger', reg: 'A3N-201', config: 'Y: 220 / J: 24', status: 'active' },
+      { type: 'Airbus A330-300', reg: 'A33-300', config: 'Y: 274 / J: 34 / F: 8', status: 'inactive' },
+      { type: 'Airbus A330-300', reg: 'A33-301', config: 'Y: 280 / J: 30', status: 'active' },
+      { type: 'Airbus A330-300', reg: 'A33-302', config: 'Y: 300 / J: 24', status: 'active' },
+      { type: 'Airbus A380-800 Passenger', reg: 'A38-800', config: 'Y: 420 / J: 70 / F: 14', status: 'active' },
+      { type: 'Airbus A380-800 Passenger', reg: 'A38-801', config: 'Y: 414 / J: 80 / F: 10', status: 'inactive' },
+      { type: 'Airbus A380-800 Passenger', reg: 'A38-802', config: 'Y: 430 / J: 64 / F: 12', status: 'maintenance' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-01', config: 'Y: 72', status: 'active' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-02', config: 'Y: 72', status: 'active' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-03', config: 'Y: 72', status: 'inactive' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-04', config: 'Y: 72', status: 'inactive' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-05', config: 'Y: 72', status: 'active' },
+      { type: 'ATR 72 - 600', reg: 'ATR-600-06', config: 'Y: 72', status: 'maintenance' }
+    ];
+
+    const tableBody = document.querySelector('#aircraft-table tbody');
+    const searchInput = document.getElementById('search');
+    const statusFilter = document.getElementById('filter-status');
+    const configuredOnly = document.getElementById('configured-only');
+    const modal = document.getElementById('confirm-modal');
+    const modalText = document.getElementById('confirm-text');
+    const modalYes = document.getElementById('confirm-yes');
+    const modalNo = document.getElementById('confirm-no');
+    let pendingDeleteReg = null;
+
+    function renderTable(list) {
+      tableBody.innerHTML = '';
+      list.forEach((item) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="aircraft-icon" data-reg="${item.reg}" data-type="${item.type}">✈</span> ${item.type}</td>
+          <td>${item.reg}</td>
+          <td>${item.config}</td>
+          <td>${renderStatus(item.status)}</td>
+          <td class="actions">
+            <button title="Edit">✎</button>
+            <button title="View">👁</button>
+            <button title="Copy">⧉</button>
+            <button title="Delete" data-delete="${item.reg}">🗑</button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+      attachSeatmapHover();
+      attachDeleteHandlers();
+    }
+
+    function renderStatus(status) {
+      const map = {
+        active: { cls: 'status-pill status-active', label: 'Active' },
+        inactive: { cls: 'status-pill status-inactive', label: 'Inactive' },
+        maintenance: { cls: 'status-pill status-maint', label: 'Maintenance' },
+        aog: { cls: 'status-pill status-inactive', label: 'AOG' }
+      };
+      const meta = map[status] || map.active;
+      return `<span class="${meta.cls}"><span class="badge-dot" style="background:${meta.cls.includes('active') ? '#16a34a' : meta.cls.includes('inactive') ? '#b91c1c' : '#f59e0b'}"></span>${meta.label}</span>`;
+    }
+
+    function applyFilters() {
+      const term = searchInput.value.toLowerCase();
+      const status = statusFilter.value;
+      const list = data.filter((item) => {
+        const matchesTerm = item.type.toLowerCase().includes(term) || item.reg.toLowerCase().includes(term) || item.config.toLowerCase().includes(term);
+        const matchesStatus = !status || item.status === status;
+        return matchesTerm && matchesStatus;
+      });
+      renderTable(list);
+    }
+
+    searchInput.addEventListener('input', applyFilters);
+    statusFilter.addEventListener('change', applyFilters);
+    configuredOnly.addEventListener('change', applyFilters);
+
+    function attachDeleteHandlers() {
+      document.querySelectorAll('[data-delete]').forEach((btn) => {
+        btn.onclick = () => {
+          pendingDeleteReg = btn.dataset.delete;
+          const item = data.find((d) => d.reg === pendingDeleteReg);
+          modalText.textContent = item ? `Are you sure you want to delete ${item.reg} (${item.type})?` : 'Delete this aircraft?';
+          modal.style.display = 'flex';
+        };
+      });
+    }
+
+    modalYes.addEventListener('click', () => {
+      if (pendingDeleteReg) {
+        data = data.filter((d) => d.reg !== pendingDeleteReg);
+        pendingDeleteReg = null;
+        applyFilters();
+      }
+      modal.style.display = 'none';
+    });
+
+    modalNo.addEventListener('click', () => {
+      pendingDeleteReg = null;
+      modal.style.display = 'none';
+    });
+
+    function attachSeatmapHover() {
+      const pop = document.getElementById('seatmap-pop');
+      document.querySelectorAll('.aircraft-icon').forEach((icon) => {
+        icon.addEventListener('mouseenter', (e) => {
+          const reg = icon.dataset.reg;
+          const type = icon.dataset.type;
+          pop.querySelector('h4').textContent = `${reg} (${type})`;
+          pop.style.left = `${e.clientX + 12}px`;
+          pop.style.top = `${e.clientY + 12}px`;
+          pop.style.display = 'block';
+        });
+        icon.addEventListener('mousemove', (e) => {
+          pop.style.left = `${e.clientX + 12}px`;
+          pop.style.top = `${e.clientY + 12}px`;
+        });
+        icon.addEventListener('mouseleave', () => { pop.style.display = 'none'; });
+      });
+    }
+
+    renderTable(data);
+  </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aircraft Management | Airline DCS</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #4b5563;
+      --primary: #0d6efd;
+      --accent: #f59e0b;
+      --border: #e5e7eb;
+      --shadow: 0 10px 30px rgba(0,0,0,0.08);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--text); }
+    header { padding: 16px 20px; background: #0f172a; color: #e2e8f0; display: flex; align-items: center; gap: 10px; }
+    header .logo { width: 40px; height: 40px; border-radius: 10px; border: 2px solid rgba(255,255,255,0.2); display: grid; place-items: center; font-weight: 800; color: #22d3ee; }
+    main { padding: 18px; }
+    .layout { display: grid; grid-template-columns: 220px 320px 1fr; gap: 12px; max-width: 1300px; margin: 0 auto; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+    .nav { padding: 14px; }
+    .nav h3 { margin: 0 0 8px; font-size: 14px; color: #475569; }
+    .nav a { display: block; padding: 10px 12px; border-radius: 8px; color: #0f172a; text-decoration: none; margin-bottom: 6px; font-weight: 600; }
+    .nav a.active { background: #e0f2fe; color: #0369a1; }
+    .list { padding: 14px; display: grid; gap: 10px; }
+    .search { display: flex; gap: 6px; }
+    .search input { flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .search button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 0 10px; cursor: pointer; }
+    .sort { font-size: 12px; color: #6b7280; display: flex; align-items: center; gap: 8px; }
+    .types { border: 1px solid var(--border); border-radius: 10px; padding: 6px; background: #fff; height: 420px; overflow: auto; }
+    .type-item { padding: 10px 12px; border-radius: 8px; display: grid; gap: 2px; cursor: pointer; border: 1px solid transparent; }
+    .type-item:hover { background: #f8fafc; }
+    .type-item.active { background: #e0ecff; border-color: #bfd6ff; }
+    .type-name { font-weight: 700; }
+    .type-code { font-size: 12px; color: #6b7280; }
+    .add-btn { margin-top: 10px; width: 100%; background: var(--primary); color: #fff; border: none; padding: 11px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; }
+    .add-btn:hover { filter: brightness(0.97); }
+    .detail { padding: 16px 18px; }
+    .detail h2 { margin: 0 0 10px; font-size: 18px; }
+    .detail h4 { margin: 0 0 12px; font-size: 14px; color: #475569; }
+    .form-grid { display: grid; gap: 10px; grid-template-columns: repeat(2, 1fr); }
+    .form-grid input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+    .form-row { margin-top: 10px; }
+    .actions { display: flex; gap: 8px; margin-top: 14px; }
+    .btn { padding: 10px 12px; border-radius: 8px; cursor: pointer; font-weight: 700; border: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-secondary { background: #6b7280; color: #fff; }
+    .btn-danger { background: #ef4444; color: #fff; }
+    .tag { position: absolute; top: 12px; right: 12px; background: #f3c614; color: #000; padding: 12px 10px; border-radius: 10px; font-weight: 800; font-size: 12px; box-shadow: 0 8px 16px rgba(0,0,0,0.12); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">✈</div>
+    <div>
+      <div style="font-size:14px;">Airline DCS</div>
+      <div style="font-size:12px; color:#a5f3fc; opacity:0.9;">Aircraft Management</div>
+    </div>
+  </header>
+  <main>
+    <div class="layout">
+      <nav class="panel nav">
+        <h3>Application Title</h3>
+        <a href="dashboard.html">Dashboard</a>
+        <a class="active" href="#">Aircraft Management</a>
+        <a href="seatmap.html">Seatmap Builder</a>
+        <a href="#">Settings</a>
+      </nav>
+
+      <section class="panel list">
+        <div class="search">
+          <input type="search" id="search" placeholder="Search..." />
+          <button id="sort">↕</button>
+        </div>
+        <div class="sort">Sort by: Type Name</div>
+        <div class="types" id="type-list"></div>
+        <button class="add-btn" id="add-type">Add Aircraft Type</button>
+      </section>
+
+      <section class="panel detail">
+        <div class="tag">Aircraft Type Management</div>
+        <h2 id="detail-title">Select an aircraft</h2>
+        <h4>Basic Information</h4>
+        <div class="form-grid">
+          <div>
+            <label>Type Name</label>
+            <input id="type-name" type="text" />
+          </div>
+          <div>
+            <label>ICAO Code</label>
+            <input id="icao" type="text" />
+          </div>
+          <div>
+            <label>Manufacturer</label>
+            <input id="manufacturer" type="text" />
+          </div>
+          <div>
+            <label>Notes</label>
+            <input id="notes" type="text" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" id="save">Save Changes</button>
+          <button class="btn btn-secondary" id="cancel">Cancel</button>
+          <button class="btn btn-danger" id="delete">Delete</button>
+          <button class="btn btn-primary" style="background: linear-gradient(135deg,#0ea5e9,#22d3ee);" onclick="window.location.href='seatmap.html'">Open Seatmap Builder</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const data = [
+      { id: 'b738', typeName: 'Boeing 737-800', short: 'B738', icao: 'B738', manufacturer: 'Boeing', notes: '' },
+      { id: 'a320', typeName: 'Airbus A320', short: 'A320', icao: 'A320', manufacturer: 'Airbus', notes: '' },
+      { id: 'a321', typeName: 'Airbus A321', short: 'A321', icao: 'A321', manufacturer: 'Airbus', notes: '' },
+      { id: 'e190', typeName: 'Embraer E190', short: 'E190', icao: 'E190', manufacturer: 'Embraer', notes: '' },
+      { id: 'crj',  typeName: 'Bombardier CRJ-900', short: 'CRJ9', icao: 'CRJ9', manufacturer: 'Bombardier', notes: '' }
+    ];
+    let selectedId = null;
+
+    const listEl = document.getElementById('type-list');
+    const detailTitle = document.getElementById('detail-title');
+    const typeNameInput = document.getElementById('type-name');
+    const icaoInput = document.getElementById('icao');
+    const manufacturerInput = document.getElementById('manufacturer');
+    const notesInput = document.getElementById('notes');
+
+    function renderList(filter = '') {
+      listEl.innerHTML = '';
+      const filtered = data.filter((d) => d.typeName.toLowerCase().includes(filter.toLowerCase()));
+      filtered.forEach((item) => {
+        const div = document.createElement('div');
+        div.className = 'type-item' + (item.id === selectedId ? ' active' : '');
+        div.innerHTML = `<div class="type-name">${item.typeName}</div><div class="type-code">${item.short}</div>`;
+        div.addEventListener('click', () => selectItem(item.id));
+        listEl.appendChild(div);
+      });
+    }
+
+    function selectItem(id) {
+      selectedId = id;
+      const item = data.find((d) => d.id === id);
+      if (!item) return;
+      detailTitle.textContent = item.typeName;
+      typeNameInput.value = item.typeName;
+      icaoInput.value = item.icao;
+      manufacturerInput.value = item.manufacturer;
+      notesInput.value = item.notes || '';
+      renderList(document.getElementById('search').value);
+    }
+
+    document.getElementById('search').addEventListener('input', (e) => renderList(e.target.value));
+    document.getElementById('add-type').addEventListener('click', () => {
+      const newItem = { id: 'new-' + Date.now(), typeName: 'New Aircraft', short: 'NEW', icao: '', manufacturer: '', notes: '' };
+      data.unshift(newItem);
+      selectItem(newItem.id);
+    });
+
+    document.getElementById('save').addEventListener('click', () => {
+      if (!selectedId) return;
+      const item = data.find((d) => d.id === selectedId);
+      if (!item) return;
+      item.typeName = typeNameInput.value;
+      item.icao = icaoInput.value;
+      item.manufacturer = manufacturerInput.value;
+      item.notes = notesInput.value;
+      detailTitle.textContent = item.typeName;
+      renderList(document.getElementById('search').value);
+      alert('Saved changes (demo only).');
+    });
+
+    document.getElementById('cancel').addEventListener('click', () => {
+      if (!selectedId) return;
+      selectItem(selectedId);
+    });
+
+    document.getElementById('delete').addEventListener('click', () => {
+      if (!selectedId) return;
+      const idx = data.findIndex((d) => d.id === selectedId);
+      if (idx >= 0) data.splice(idx, 1);
+      selectedId = null;
+      detailTitle.textContent = 'Select an aircraft';
+      typeNameInput.value = '';
+      icaoInput.value = '';
+      manufacturerInput.value = '';
+      notesInput.value = '';
+      renderList(document.getElementById('search').value);
+    });
+
+    // init
+    renderList();
+    selectItem(data[0].id);
+  </script>
+</body>
+</html>

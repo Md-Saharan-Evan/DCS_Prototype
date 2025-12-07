@@ -1,0 +1,436 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seat Map Builder | Airline DCS</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #0f172a 0%, #132f4c 40%, #164e63 100%);
+      --panel: #ffffff;
+      --text: #0f172a;
+      --muted: #4b5563;
+      --primary: #06b6d4;
+      --primary-dark: #0891b2;
+      --accent: #f472b6;
+      --border: #e5e7eb;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.14);
+      --first: #0ea5e9;
+      --biz: #6366f1;
+      --eco: #7dd3fc;
+      --prem: #f472b6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg) fixed; color: var(--text); min-height: 100vh; }
+    header { padding: 18px 28px; display: flex; align-items: center; color: #e0f2fe; font-weight: 700; }
+    .logo { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,0.3); border-radius: 12px; display: grid; place-items: center; margin-right: 12px; font-size: 20px; color: #22d3ee; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    main { padding: 18px; max-width: 1400px; margin: 0 auto 36px; display: grid; gap: 14px; grid-template-columns: 320px 1fr; }
+    .panel { background: var(--panel); border-radius: 14px; padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow); }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    h3 { margin: 12px 0 8px; font-size: 16px; }
+    label { font-size: 13px; color: #334155; margin-bottom: 6px; display: block; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: #f8fafc; outline: none; font-size: 14px; transition: border 0.2s, box-shadow 0.2s; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(6,182,212,0.2); background: #fff; }
+    .grid { display: grid; gap: 10px; }
+    .row2 { grid-template-columns: repeat(2, 1fr); }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: 700; background: linear-gradient(135deg, var(--primary), #22d3ee); color: #0f172a; box-shadow: 0 8px 18px rgba(6,182,212,0.25); transition: transform 0.1s ease, filter 0.2s ease; }
+    .btn:hover { transform: translateY(-1px); filter: brightness(0.97); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px dashed #cbd5e1; box-shadow: none; }
+    .btn-small { padding: 8px 10px; font-size: 12px; }
+    .pill { padding: 6px 10px; border-radius: 10px; background: #e2e8f0; color: #0f172a; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #e5e7eb; }
+    th { text-transform: uppercase; letter-spacing: 0.3px; color: #64748b; font-size: 11px; }
+    .seat-map-wrap { background: #f8fafc; border-radius: 14px; padding: 12px; border: 1px solid #e5e7eb; max-height: 320px; overflow: auto; }
+    .seat-map { background: #0b1224; border-radius: 12px; padding: 12px; border: 1px solid rgba(255,255,255,0.06); color: #e2e8f0; position: relative; min-height: 240px; width: 100%; overflow-x: auto; display: flex; gap: 14px; align-items: flex-start; }
+    .seat-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; margin-bottom: 4px; }
+    .seat-row .row-num { text-align: center; color: #94a3b8; font-size: 12px; font-weight: 700; }
+    .seat-grid { display: grid; gap: 6px; align-items: center; width: max-content; }
+    .seat { width: 42px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); background: #111a2e; color: #e2e8f0; display: grid; place-items: center; font-weight: 700; cursor: pointer; transition: transform 0.1s ease, box-shadow 0.15s ease; position: relative; }
+    .seat:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.25); }
+    .seat.selected { outline: 2px solid #22d3ee; box-shadow: 0 0 0 3px rgba(34,211,238,0.3); }
+    .seat.vip { background: linear-gradient(135deg, #fef3c7, #fde68a); color: #92400e; }
+    .seat.cip { background: linear-gradient(135deg, #c084fc, #9333ea); color: #fff; }
+    .seat.wchr { background: linear-gradient(135deg, #bbf7d0, #4ade80); color: #14532d; }
+    .seat.bassinet { background: linear-gradient(135deg, #bae6fd, #7dd3fc); color: #0f172a; }
+    .seat.blocked { background: #1f2937; color: #6b7280; text-decoration: line-through; }
+    .seat.nonseat { background: #0f172a; color: #f97316; border-style: dashed; }
+    .seat.hidden-seat { visibility: hidden; pointer-events: none; }
+    .zones { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #cbd5e1; margin-bottom: 6px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .toolbar .btn { width: auto; }
+    .legend { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; }
+    .deck-panel { border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; margin-bottom: 12px; flex: 0 0 320px; box-shadow: 0 6px 16px rgba(0,0,0,0.12); }
+    .deck-title { font-weight: 800; margin-bottom: 6px; }
+    .cabin-block { margin-bottom: 14px; border-radius: 10px; padding: 8px; }
+    .zone-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.06); color: #0f172a; border: 1px solid rgba(255,255,255,0.12); font-weight: 700; margin-bottom: 6px; }
+    .cards { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    .card-small { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 12px; padding: 10px; }
+    .card-small .title { font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-small .value { font-size: 18px; font-weight: 800; color: #0f172a; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">✈</div>
+    <div>
+      <div style="font-size:14px;">Airline DCS</div>
+      <div style="font-size:12px; color:#a5f3fc; opacity:0.9;">Seat Map Builder</div>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>Create New Aircraft</h2>
+      <div class="grid">
+        <div>
+          <label>Airline Code</label>
+          <input type="text" value="BG" />
+        </div>
+        <div>
+          <label>Aircraft Type</label>
+          <select id="aircraft"></select>
+        </div>
+        <div>
+          <label>Aircraft Reg</label>
+          <input type="text" placeholder="e.g. S2-AQP" />
+        </div>
+        <div>
+          <label>Status</label>
+          <select><option>Available</option><option>Planned</option><option>Out of Service</option></select>
+        </div>
+      </div>
+
+      <h3>Initialize Seatmap</h3>
+      <div class="grid">
+        <label><input type="radio" name="init" checked /> Blank</label>
+        <label><input type="radio" name="init" /> Template (Sample)</label>
+      </div>
+      <button class="btn" style="width:100%; margin-top:10px;">Load Template & Begin Design</button>
+    </section>
+
+    <section class="panel" style="grid-column: span 1;">
+      <div style="display:flex; justify-content: space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 style="margin:0;">Cabin Layout & Configuration</h2>
+        <div class="stack" style="display:flex; gap:8px;">
+          <button class="btn btn-small" style="background:#10b981; color:#0b172a;">Save & Activate</button>
+          <button class="btn btn-ghost btn-small">Cancel</button>
+        </div>
+      </div>
+
+      <div class="cards" style="margin:10px 0 12px;">
+        <div class="card-small"><div class="title">Total seats</div><div class="value" id="total-seats">0</div></div>
+        <div class="card-small"><div class="title">First</div><div class="value" id="total-first">0</div></div>
+        <div class="card-small"><div class="title">Business</div><div class="value" id="total-biz">0</div></div>
+        <div class="card-small"><div class="title">Economy</div><div class="value" id="total-eco">0</div></div>
+      </div>
+
+      <h3>1. Define cabin zones & layout</h3>
+      <div class="toolbar" style="margin-bottom:6px;">
+        <div class="pill" id="deck-label">Decks: 1</div>
+        <button class="btn btn-ghost btn-small" id="add-deck">+ Add Deck</button>
+        <button class="btn btn-ghost btn-small" id="add-cabin">+ Add Cabin</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table id="cabin-table">
+          <thead>
+            <tr><th>#</th><th>Cabin class</th><th>Zone</th><th>Deck</th><th>Start col</th><th>End col</th><th>Start row</th><th>End row</th><th>Seat layout</th><th></th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin-top:14px;">2. Fine-tune seatmap (click to edit)</h3>
+      <div class="toolbar">
+        <span class="pill">Seat properties</span>
+        <button class="btn btn-small" data-action="vip">VIP</button>
+        <button class="btn btn-small" data-action="cip" style="background: linear-gradient(135deg, #c084fc, #9333ea); color:#fff;">CIP</button>
+        <button class="btn btn-small" data-action="wchr" style="background: linear-gradient(135deg, #bbf7d0, #4ade80); color:#14532d;">WCHR</button>
+        <button class="btn btn-small" data-action="bassinet" style="background: linear-gradient(135deg, #bae6fd, #7dd3fc); color:#0f172a;">Bassinet</button>
+        <button class="btn btn-small btn-ghost" data-action="blocked">Block</button>
+        <button class="btn btn-small btn-ghost" data-action="nonseat">Non-seat</button>
+        <button class="btn btn-small btn-ghost" data-action="clear">Clear</button>
+        <button class="btn btn-small btn-ghost" data-action="delete-seat">Delete seat</button>
+      </div>
+
+      <div class="legend" style="margin-bottom:8px;">
+        <span class="pill"><span style="width:12px; height:12px; border-radius:4px; background:linear-gradient(135deg, #0ea5e9, #38bdf8);"></span> First</span>
+        <span class="pill"><span style="width:12px; height:12px; border-radius:4px; background:linear-gradient(135deg, #6366f1, #a5b4fc);"></span> Business</span>
+        <span class="pill"><span style="width:12px; height:12px; border-radius:4px; background:linear-gradient(135deg, #7dd3fc, #bae6fd);"></span> Economy</span>
+        <span class="pill"><span style="width:12px; height:12px; border-radius:4px; background:#1f2937;"></span> Blocked</span>
+        <span class="pill"><span style="width:12px; height:12px; border-radius:4px; background:#0f172a; border:1px dashed #f97316;"></span> Non-seat</span>
+      </div>
+
+      <div class="seat-map-wrap">
+        <div class="zones" id="zones-info">Cabin zones auto-calculated</div>
+        <div class="seat-map" id="seat-map"></div>
+      </div>
+      <div id="seat-info" style="margin-top:10px; font-size:13px; color:var(--muted);">Select a seat to edit.</div>
+    </section>
+  </main>
+
+  <script>
+    const aircraftData = [
+      { id: 'A320-180', name: 'A320 Neo (180Y)', defaultCabins: [ { class: 'First', zone: 'A', deck: 1, startCol: 'A', endCol: 'F', start: 1, end: 2, layout: '1-2-1' }, { class: 'Business', zone: 'B', deck: 1, startCol: 'A', endCol: 'F', start: 3, end: 6, layout: '2-2' }, { class: 'Economy', zone: 'C', deck: 1, startCol: 'A', endCol: 'F', start: 7, end: 30, layout: '3-3' } ] },
+      { id: 'B738-162', name: 'B737-800 (162Y)', defaultCabins: [ { class: 'Business', zone: 'A', deck: 1, startCol: 'A', endCol: 'F', start: 1, end: 3, layout: '2-2' }, { class: 'Economy', zone: 'B', deck: 1, startCol: 'A', endCol: 'F', start: 4, end: 28, layout: '3-3' } ] },
+      { id: 'A321-214', name: 'A321 (16J / 170Y)', defaultCabins: [ { class: 'Business', zone: 'A', deck: 1, startCol: 'A', endCol: 'F', start: 1, end: 4, layout: '2-2' }, { class: 'Economy', zone: 'B', deck: 1, startCol: 'A', endCol: 'F', start: 5, end: 32, layout: '3-3' } ] }
+    ];
+
+    const classColors = { First: 'linear-gradient(135deg, #0ea5e9, #38bdf8)', Business: 'linear-gradient(135deg, #6366f1, #a5b4fc)', Economy: 'linear-gradient(135deg, #7dd3fc, #bae6fd)', Premium: 'linear-gradient(135deg, #f472b6, #f9a8d4)' };
+    const deckColors = { '1': '#e0f2fe', '2': '#ffe7d6', '3': '#e0e7ff', '4': '#dcfce7' };
+
+    const aircraftSelect = document.getElementById('aircraft');
+    const cabinTable = document.querySelector('#cabin-table tbody');
+    const seatMapEl = document.getElementById('seat-map');
+    const zonesInfo = document.getElementById('zones-info');
+    const seatInfo = document.getElementById('seat-info');
+
+    let cabins = [];
+    let seatState = {}; // seatId -> { status, cabin, zone, deck }
+    let selectedSeat = null;
+
+    function initAircraftSelect() {
+      aircraftData.forEach((ac) => {
+        const opt = document.createElement('option');
+        opt.value = ac.id; opt.textContent = ac.name; aircraftSelect.appendChild(opt);
+      });
+      applyAircraft(aircraftData[0]);
+    }
+
+    function applyAircraft(ac) {
+      cabins = ac.defaultCabins.map((c, idx) => ({ id: `cab-${idx}-${c.start}`, order: idx + 1, class: c.class, zone: c.zone || '', deck: c.deck || 1, startCol: c.startCol || 'A', endCol: c.endCol || 'F', start: c.start, end: c.end, layout: c.layout }));
+      renderCabinTable();
+      generateSeatMap();
+    }
+
+    aircraftSelect.addEventListener('change', () => {
+      const ac = aircraftData.find((a) => a.id === aircraftSelect.value);
+      if (ac) applyAircraft(ac);
+    });
+
+    function renderCabinTable() {
+      cabinTable.innerHTML = '';
+      cabins.sort((a,b)=>a.order-b.order).forEach((cab, idx) => {
+        const tr = document.createElement('tr');
+        tr.style.background = deckColors[String(cab.deck || 1)] || '#fff';
+        tr.innerHTML = `
+          <td>${idx+1}</td>
+          <td>
+            <select data-id="${cab.id}" data-field="class">
+              <option ${cab.class==='First'?'selected':''}>First</option>
+              <option ${cab.class==='Business'?'selected':''}>Business</option>
+              <option ${cab.class==='Premium'?'selected':''}>Premium</option>
+              <option ${cab.class==='Economy'?'selected':''}>Economy</option>
+            </select>
+          </td>
+          <td>
+            <input type="text" maxlength="2" placeholder="A" data-id="${cab.id}" data-field="zone" value="${cab.zone || ''}" />
+          </td>
+          <td><input type="number" data-id="${cab.id}" data-field="deck" value="${cab.deck || 1}" min="1" style="background:${deckColors[String(cab.deck || 1)] || '#fff'};" /></td>
+          <td><input type="text" maxlength="1" data-id="${cab.id}" data-field="startCol" value="${cab.startCol || 'A'}" required /></td>
+          <td><input type="text" maxlength="1" data-id="${cab.id}" data-field="endCol" value="${cab.endCol || 'F'}" required /></td>
+          <td><input type="number" data-id="${cab.id}" data-field="start" value="${cab.start}" min="1" /></td>
+          <td><input type="number" data-id="${cab.id}" data-field="end" value="${cab.end}" min="1" /></td>
+          <td><input type="text" data-id="${cab.id}" data-field="layout" value="${cab.layout}" /></td>
+          <td><button class="btn btn-ghost btn-small" data-remove="${cab.id}">✕</button></td>
+        `;
+        cabinTable.appendChild(tr);
+      });
+      cabinTable.querySelectorAll('select, input').forEach((el) => el.addEventListener('change', handleCabinChange));
+      cabinTable.querySelectorAll('[data-remove]').forEach((btn) => btn.addEventListener('click', removeCabin));
+      updateTotals();
+    }
+
+    function handleCabinChange(e) {
+      const id = e.target.dataset.id;
+      const field = e.target.dataset.field;
+      const cab = cabins.find((c) => c.id === id);
+      if (!cab) return;
+      if (field === 'start' || field === 'end' || field === 'deck') cab[field] = parseInt(e.target.value, 10) || cab[field];
+      else cab[field] = e.target.value.toUpperCase();
+      generateSeatMap();
+    }
+
+    function removeCabin(e) {
+      const id = e.target.dataset.remove;
+      cabins = cabins.filter((c) => c.id !== id);
+      renderCabinTable();
+      generateSeatMap();
+    }
+
+    document.getElementById('add-cabin').addEventListener('click', () => {
+      const maxOrder = cabins.reduce((m, c) => Math.max(m, c.order), 0);
+      const maxDeck = cabins.reduce((m, c) => Math.max(m, c.deck || 1), 1);
+      cabins.push({ id: `cab-${Date.now()}`, order: maxOrder + 1, class: 'Economy', zone: '', deck: maxDeck, startCol: 'A', endCol: 'F', start: 1, end: 1, layout: '3-3' });
+      renderCabinTable();
+      generateSeatMap();
+    });
+
+    document.getElementById('add-deck').addEventListener('click', () => {
+      const maxOrder = cabins.reduce((m, c) => Math.max(m, c.order), 0);
+      const nextDeck = cabins.reduce((m, c) => Math.max(m, c.deck || 1), 1) + 1;
+      cabins.push({ id: `deck-${Date.now()}`, order: maxOrder + 1, class: 'Economy', zone: '', deck: nextDeck, startCol: 'A', endCol: 'F', start: 1, end: 1, layout: '3-3' });
+      renderCabinTable();
+      generateSeatMap();
+    });
+
+    function parseLayout(layout) {
+      return layout.split('-').map((n) => parseInt(n.trim(), 10)).filter((n) => !Number.isNaN(n) && n > 0);
+    }
+
+    function letterRangeFrom(startChar, count, maxChar) {
+      const letters = [];
+      let code = startChar.charCodeAt(0);
+      const endCode = maxChar ? maxChar.charCodeAt(0) : code + count - 1;
+      for (let i = 0; i < count; i++) {
+        const c = code + i;
+        if (c > endCode) break;
+        letters.push(String.fromCharCode(c));
+      }
+      return letters;
+    }
+
+    function generateSeatMap() {
+      seatMapEl.innerHTML = '';
+      seatState = {};
+      selectedSeat = null;
+      seatInfo.textContent = 'Select a seat to edit.';
+
+      const sortedCabins = [...cabins].sort((a,b)=>(a.deck||1)-(b.deck||1) || a.start-b.start);
+      const zonesText = sortedCabins.map((c) => `${c.zone ? c.zone + ':' : ''} ${c.class} ${c.start}-${c.end} (Deck ${c.deck || 1})`).join(' | ');
+      zonesInfo.textContent = zonesText || 'No cabins defined';
+      const deckCount = sortedCabins.length ? Math.max(...sortedCabins.map((c) => c.deck || 1)) : 1;
+      document.getElementById('deck-label').textContent = `Decks: ${deckCount}`;
+
+      let currentDeck = null;
+      let deckGroup = null;
+
+      sortedCabins.forEach((cab) => {
+        const deckNum = cab.deck || 1;
+        if (deckNum !== currentDeck) {
+          currentDeck = deckNum;
+          deckGroup = document.createElement('div');
+          deckGroup.className = 'deck-panel';
+          deckGroup.style.background = deckColors[String(deckNum)] || '#e5e7eb';
+          const title = document.createElement('div');
+          title.className = 'deck-title';
+          title.textContent = `Deck ${deckNum}`;
+          deckGroup.appendChild(title);
+          seatMapEl.appendChild(deckGroup);
+        }
+
+        const cabBlock = document.createElement('div');
+        cabBlock.className = 'cabin-block';
+        cabBlock.style.background = deckColors[String(deckNum)] || '#e5e7eb';
+        if (cab.zone) {
+          const badge = document.createElement('div');
+          badge.className = 'zone-badge';
+          badge.textContent = `Zone ${cab.zone} · ${cab.class} · Deck ${deckNum}`;
+          badge.style.background = deckColors[String(deckNum)] || '#e5e7eb';
+          cabBlock.appendChild(badge);
+        }
+
+        for (let r = cab.start; r <= cab.end; r++) {
+          const rowEl = document.createElement('div');
+          rowEl.className = 'seat-row';
+          const label = document.createElement('div');
+          label.className = 'row-num';
+          label.textContent = r;
+          const grid = document.createElement('div');
+          grid.className = 'seat-grid';
+          const layoutCounts = parseLayout(cab.layout);
+          const totalSeats = layoutCounts.reduce((a,b)=>a+b,0);
+          grid.style.gridTemplateColumns = `repeat(${totalSeats + (layoutCounts.length -1)}, 42px)`;
+          const startCode = (cab.startCol || 'A').charCodeAt(0);
+          const endCode = (cab.endCol || 'Z').charCodeAt(0);
+          let offset = 0;
+
+          layoutCounts.forEach((count, idx) => {
+            const cols = letterRangeFrom(String.fromCharCode(startCode + offset), count, String.fromCharCode(endCode));
+            cols.forEach((col) => {
+              const seatId = `${r}${col}`;
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'seat';
+              btn.textContent = seatId;
+              btn.dataset.seatId = seatId;
+              btn.dataset.cabin = cab.class;
+              btn.dataset.zone = cab.zone || '';
+              btn.dataset.deck = deckNum;
+              btn.style.background = classColors[cab.class] || '#111a2e';
+              btn.addEventListener('click', () => selectSeat(seatId, btn, cab.class));
+              seatState[seatId] = { status: 'available', cabin: cab.class, zone: cab.zone || '', deck: deckNum };
+              grid.appendChild(btn);
+            });
+            if (idx < layoutCounts.length - 1) {
+              const spacer = document.createElement('div');
+              spacer.style.width = '10px';
+              grid.appendChild(spacer);
+            }
+            offset += count + 1; // +1 for aisle gap
+          });
+
+          rowEl.append(label, grid);
+          cabBlock.appendChild(rowEl);
+        }
+        if (deckGroup) deckGroup.appendChild(cabBlock);
+      });
+      updateTotals();
+    }
+
+    function selectSeat(seatId, btn, cabinClass) {
+      document.querySelectorAll('.seat.selected').forEach((s) => s.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedSeat = seatId;
+      const state = seatState[seatId];
+      seatInfo.textContent = `${seatId} - ${cabinClass}${state.zone ? ' - Zone: ' + state.zone : ''}${state.deck ? ' - Deck: ' + state.deck : ''} - Status: ${state.status}`;
+    }
+
+    function updateSeatStatus(seatId, status) {
+      const btn = seatMapEl.querySelector(`[data-seat-id="${seatId}"]`);
+      if (!btn) return;
+      seatState[seatId].status = status;
+      btn.className = 'seat ' + (status !== 'available' ? status : '');
+      btn.textContent = status === 'nonseat' ? '·' : seatId;
+      const state = seatState[seatId];
+      seatInfo.textContent = `${seatId} - ${state.cabin}${state.zone ? ' - Zone: ' + state.zone : ''}${state.deck ? ' - Deck: ' + state.deck : ''} - Status: ${status}`;
+    }
+
+    document.querySelectorAll('[data-action]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (!selectedSeat) { seatInfo.textContent = 'Select a seat first.'; return; }
+        const action = btn.dataset.action;
+        if (action === 'clear') {
+          updateSeatStatus(selectedSeat, 'available');
+        } else if (action === 'delete-seat') {
+          const el = seatMapEl.querySelector(`[data-seat-id="${selectedSeat}"]`);
+          if (el) el.remove();
+          delete seatState[selectedSeat];
+          selectedSeat = null;
+          seatInfo.textContent = 'Seat removed. Select another seat.';
+          updateTotals();
+        } else {
+          updateSeatStatus(selectedSeat, action);
+        }
+      });
+    });
+
+    function updateTotals() {
+      const counts = { total: 0, First: 0, Business: 0, Economy: 0, Premium: 0 };
+      Object.entries(seatState).forEach(([_, val]) => {
+        if (val.status !== 'nonseat' && val.status !== 'blocked') {
+          counts.total += 1;
+          counts[val.cabin] = (counts[val.cabin] || 0) + 1;
+        }
+      });
+      document.getElementById('total-seats').textContent = counts.total;
+      document.getElementById('total-first').textContent = counts.First || 0;
+      document.getElementById('total-biz').textContent = counts.Business || 0;
+      document.getElementById('total-eco').textContent = counts.Economy || 0;
+    }
+
+    // Init
+    initAircraftSelect();
+  </script>
+</body>
+</html>
