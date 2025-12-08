@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Airline DCS | Flight List</title>
+  <style>
+    /* ---------------------------------- */
+    /* BASE STYLES (from existing template) */
+    /* ---------------------------------- */
+    :root { --bg: linear-gradient(135deg, #0f172a 0%, #132f4c 40%, #164e63 100%); --card: rgba(255, 255, 255, 0.98); --panel: #ffffff; --text: #0f172a; --muted: #4b5563; --primary: #06b6d4; --primary-dark: #0891b2; --accent: #f472b6; --warning: #f59e0b; --border: #e5e7eb; --shadow: 0 18px 60px rgba(0, 0, 0, 0.2); --radius: 14px; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; background: var(--bg) fixed; color: var(--text); min-height: 100vh; }
+    a { color: var(--primary-dark); text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .shell { min-height: 100vh; display: flex; flex-direction: column; }
+    header { padding: 18px 28px; display: flex; align-items: center; color: #e0f2fe; letter-spacing: 0.2px; font-weight: 700; }
+    .logo { width: 44px; height: 44px; border: 2px solid rgba(255,255,255,0.3); border-radius: 12px; display: grid; place-items: center; margin-right: 12px; font-size: 20px; color: #22d3ee; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    main { flex: 1; padding: 24px 18px 40px; }
+    .dashboard { display: grid; grid-template-columns: 250px 1fr; gap: 16px; max-width: 1400px; margin: 0 auto; }
+    .sidebar { background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(255,255,255,0.06); border-radius: 18px; color: #e2e8f0; padding: 20px 16px; box-shadow: 0 15px 40px rgba(0,0,0,0.25); backdrop-filter: blur(6px); position: sticky; top: 16px; height: fit-content; }
+    .nav-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1.2px; color: #94a3b8; margin-bottom: 8px; }
+    .nav-item { padding: 10px 12px; border-radius: 10px; color: #e2e8f0; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .nav-item:hover { background: rgba(255,255,255,0.06); transform: translateX(2px); }
+    .nav-item.active { background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(14,165,233,0.25)); color: #fff; border: 1px solid rgba(34,211,238,0.35); }
+    .nav-footer { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 12px; color: #cbd5e1; }
+
+    .dash-main { background: rgba(255,255,255,0.95); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); border: 1px solid #e2e8f0; }
+    .topbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .pill { padding: 8px 12px; border-radius: 20px; background: #e0f2fe; color: #0ea5e9; font-weight: 700; font-size: 12px; }
+    .user { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #22d3ee, #0ea5e9); display: grid; place-items: center; color: #0f172a; font-weight: 800; box-shadow: 0 8px 16px rgba(14,165,233,0.25); }
+
+    .grid { display: grid; gap: 12px; }
+    .panel-wide { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; box-shadow: 0 4px 14px rgba(0,0,0,0.04); }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .panel-header h3 { margin: 0; font-size: 16px; }
+    .chip { padding: 6px 10px; border-radius: 12px; background: #e2e8f0; font-size: 12px; color: #0f172a; font-weight: 700; }
+
+    /* --- UPDATED TABLE STYLES --- */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    
+    /* Header Row Styles */
+    thead th {
+        background-color: #f1f5f9; /* Light grey background for header */
+        color: #334155; /* Darker, clearer text */
+        font-weight: 800; /* Bolder text */
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        padding: 16px 12px; /* More padding */
+        border-bottom: 2px solid #cbd5e1; /* Distinct bottom border */
+        text-align: left;
+    }
+
+    /* Body Row Styles */
+    tbody td { 
+        padding: 14px 12px; 
+        border-bottom: 1px solid #f1f5f9; 
+        text-align: left; 
+        vertical-align: middle;
+        color: #475569;
+    }
+    
+    tr:hover td { background: #f8fafc; }
+    
+    .tag { display: inline-block; padding: 4px 8px; border-radius: 10px; font-weight: 700; font-size: 11px; }
+    
+    /* Operational Status Tag Colors */
+    .op-status-tag { display: inline-block; padding: 4px 8px; border-radius: 10px; font-weight: 700; font-size: 11px; }
+    .op-status-tag-base { font-weight: 700; font-size: 11px; }
+    .op-status-tag-part.red { color: #dc2626; font-weight: 700; }
+    .op-status-tag-part.green { color: #16a34a; font-weight: 700; }
+    .op-status-tag-part.blue { color: #2563eb; font-weight: 700; }
+
+    /* Ticket Bubble Style */
+    .tkt-bubble {
+        display: inline-block;
+        background: #f3e8ff; /* Light purple background */
+        color: #6b21a8; /* Dark purple text */
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-left: 8px;
+        border: 1px solid #d8b4fe;
+    }
+
+    /* I/O Status Colors */
+    .io-status {
+        font-weight: 700;
+        font-size: 12px;
+    }
+    .io-status.i { color: #0284c7; } /* Blue for Inbound */
+    .io-status.o { color: #d97706; } /* Orange for Outbound */
+
+    /* Button Styles */
+    .btn { padding: 10px 15px; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; transition: transform 0.1s; color: #fff; }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px dashed #cbd5e1; box-shadow: none; }
+    
+    /* Button Themes */
+    .btn-blue-theme { background: linear-gradient(135deg, var(--primary), #22d3ee); box-shadow: 0 6px 15px rgba(6, 182, 212, 0.2); color: var(--text); }
+    .btn-blue-theme:hover { box-shadow: 0 8px 18px rgba(6, 182, 212, 0.3); }
+    .btn-green-theme { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 6px 15px rgba(16, 185, 129, 0.2); color: #fff; }
+    .btn-green-theme:hover { box-shadow: 0 8px 18px rgba(16, 185, 129, 0.3); }
+    .btn-purple-theme { background: linear-gradient(135deg, #a855f7, #9333ea); box-shadow: 0 6px 15px rgba(168, 85, 247, 0.3); color: #fff; }
+    .btn-purple-theme:hover { box-shadow: 0 8px 18px rgba(168, 85, 247, 0.4); }
+
+    /* Tabs */
+    .tab-container { display: flex; align-items: center; border-bottom: 1px solid #e5e7eb; margin-bottom: 18px; padding-bottom: 0; }
+    .tab { padding: 10px 18px; margin-right: 2px; color: #64748b; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; display: flex; align-items: center; gap: 6px; background: transparent; border-radius: 8px 8px 0 0; border-top: 1px solid transparent; border-left: 1px solid transparent; border-right: 1px solid transparent; }
+    .tab.active { color: var(--text); background: #f1faff; border-bottom-width: 4px; border-top: 1px solid #e5e7eb; border-left: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; border-bottom-color: var(--primary); }
+    .tab:hover:not(.active) { color: #0f172a; background: #fafcff; border-bottom-color: #f1f5f9; }
+    .tab.active.theme-blue { background: #f1faff; border-bottom-color: #0ea5e9; border-top-color: #e0f2fe; border-left-color: #e0f2fe; border-right-color: #e0f2fe; }
+    .tab.active.theme-green { background: #f0fdf4; border-bottom-color: #10b981; border-top-color: #d1fae5; border-left-color: #d1fae5; border-right-color: #d1fae5; }
+    .tab.active.theme-purple { background: #faf5ff; border-bottom-color: #8b5cf6; border-top-color: #e9d5ff; border-left-color: #e9d5ff; border-right-color: #e9d5ff; }
+    .tab-add { padding: 8px 12px; margin-left: 10px; border-radius: 6px; background: #f1f5f9; color: #64748b; cursor: pointer; transition: background 0.1s; }
+    .tab-add:hover { background: #e2e8f0; }
+    .tab-close { font-weight: 700; cursor: pointer; padding: 0 4px; color: #94a3b8; border-radius: 4px; transition: color 0.15s, background 0.15s; font-size: 14px; line-height: 1; opacity: 0.8; }
+    .tab-close:hover { background: rgba(15, 23, 42, 0.1); color: var(--text); opacity: 1; }
+    .tab.active .tab-close { color: var(--text); }
+
+    /* Filters (Centered) */
+    .filter-bar { display: flex; gap: 10px; align-items: center; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-bar input, .filter-bar select { padding: 10px 12px; border: 1px solid #e5e7eb; border-radius: 8px; background: #fff; font-size: 14px; color: var(--text); }
+    .filter-bar input:focus, .filter-bar select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.1); }
+    .filter-bar .main-input { flex: 0 1 300px; }
+    .filter-bar .date-select { flex: 0 1 140px; } 
+    .filter-bar .status-select { flex: 0 1 160px; }
+    .filter-bar .btn-search { flex: 0 0 auto; margin-right: 15px; }
+
+    .summary-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 14px; color: var(--muted); }
+    .action-cell { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+    
+    .indicator-pill { display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; height: 28px; text-transform: uppercase; margin-left: 10px; }
+    .indicator-pill.on-time { background: #dcfce7; color: #166534; }
+    .indicator-pill.delayed { background: #fef3c7; color: #92400e; }
+    .indicator-pill.boarding { background: #fee2e2; color: #b91c1c; }
+
+    /* --- DASHBOARD STYLES --- */
+    .dashboard-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 15px; border-bottom: 1px solid #e5e7eb; margin-bottom: 20px; }
+    .dashboard-header h2 { margin: 0; font-size: 18px; }
+    /* Centered Info Bar */
+    .flight-details-bar { display: flex; gap: 25px; font-size: 14px; color: #475569; flex-wrap: wrap; margin-bottom: 10px; align-items: center; justify-content: center; flex: 1; }
+    .flight-details-bar strong { color: var(--text); font-weight: 700; }
+    
+    .flight-tabs { display: flex; gap: 20px; border-bottom: 2px solid #f1f5f9; margin-bottom: 20px; }
+    .flight-tab { padding: 8px 0; font-weight: 600; cursor: pointer; color: #64748b; border-bottom: 2px solid transparent; transition: color 0.1s, border-bottom 0.1s; }
+    .flight-tab.active { color: var(--primary-dark); border-bottom-color: var(--primary); }
+    
+    /* Seat Map Placeholder */
+    .seat-map-placeholder {
+        width: 100%;
+        height: 250px;
+        background: #f1f5f9;
+        border: 2px dashed #cbd5e1;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #64748b;
+        font-weight: 600;
+        margin-bottom: 30px;
+    }
+
+    /* Passenger List Section */
+    .passenger-list-section h4 { 
+        margin-top: 15px; 
+        margin-bottom: 10px; 
+        font-size: 16px; 
+        font-weight: 700;
+        color: var(--text);
+    }
+    .passenger-controls { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
+    
+    /* Centered Passenger Tools */
+    .pax-filters-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    
+    /* Search Bar with button beside it - ELONGATED */
+    .pax-search-container { display: flex; gap: 10px; width: 100%; justify-content: center; align-items: center; }
+    .pax-search-container input { flex: 1; padding: 10px; border: 1px solid #e5e7eb; border-radius: 8px; font-size: 14px; max-width: 800px; } /* Increased flex-grow and max-width */
+    
+    .filter-btn {
+        padding: 8px 16px;
+        border-radius: 6px;
+        border: none;
+        background: #3b82f6; /* Blue as in image */
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.1s;
+    }
+    .filter-btn:hover { background: #2563eb; }
+    .filter-btn.dropdown-trigger { display: flex; align-items: center; gap: 6px; }
+    
+    /* Tag Styling */
+    #active-search-filters {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        margin-bottom: 8px;
+        width: 100%;
+        max-width: 800px;
+        margin-left: auto;
+        margin-right: auto;
+        min-height: 32px;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .search-filter-tag, .name-filter-tag, .ticket-filter-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 700;
+        animation: fadeIn 0.2s ease-in;
+    }
+    .search-filter-tag { background: #bfdbfe; color: #1e3a8a; }
+    .name-filter-tag { background: #f3e8ff; color: #6b21a8; border: 1px solid #d8b4fe; }
+    
+    .close-tag { cursor: pointer; font-size: 16px; font-weight: bold; line-height: 1; opacity: 0.6; }
+    .close-tag:hover { opacity: 1; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* --- BAGGAGE & SEAT MANAGEMENT PANEL --- */
+    .baggage-management-panel {
+        background: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 20px;
+        display: none; /* Hidden by default */
+    }
+    .baggage-management-panel h5 {
+        margin: 0 0 15px;
+        font-size: 15px;
+        color: #334155;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 8px;
+    }
+    .pnr-group {
+        margin-bottom: 20px;
+    }
+    .pnr-group:last-child {
+        margin-bottom: 0;
+    }
+    /* Distinct line separating different PNRs */
+    .separator-line {
+        border-top: 2px dashed #94a3b8;
+        margin: 20px 0;
+    }
+    .pax-row {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+    }
+    .pax-name {
+        flex: 0 0 200px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    .field-group label {
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 600;
+    }
+    .field-group input {
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        font-size: 13px;
+        width: 80px;
+    }
+    .field-group input.weight-input { width: 120px; }
+    
+    .action-links {
+        margin-left: auto;
+        font-size: 12px;
+        display: flex;
+        gap: 10px;
+    }
+    .action-links a {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .action-links a:hover { text-decoration: underline; }
+
+    .auto-btn {
+        background: #475569;
+        color: white;
+        border: none;
+        padding: 8px 12px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        cursor: pointer;
+        align-self: flex-end;
+    }
+    
+    /* New: Styling for hidden inputs container to allow display: contents */
+    /* This ensures when visible, they participate in the flex layout correctly */
+    
+    .check-in-footer { display: flex; justify-content: center; margin-top: 20px; }
+    
+    @media (max-width: 980px) { .dashboard { grid-template-columns: 1fr; } .sidebar { position: relative; top: auto; } }
+    @media (max-width: 600px) {
+        .filter-bar { flex-direction: column; }
+        .filter-bar input, .filter-bar select, .filter-bar button { width: 100%; flex: 1 1 100%; }
+        .date-range-container { width: 100%; }
+        .action-cell { flex-direction: column; align-items: flex-start; }
+        .pax-row { flex-direction: column; align-items: flex-start; }
+        .pax-name { flex: 1 1 auto; margin-bottom: 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="logo">✈</div>
+      <div>
+        <div style="font-size:14px;">Airline DCS</div>
+        <div style="font-size:12px; color:#a5f3fc; opacity:0.9;">Secure crew access</div>
+      </div>
+    </header>
+
+    <main>
+      <div class="dashboard">
+        <aside class="sidebar">
+          <div class="nav-title">Menu</div>
+          <a href="index.html" class="nav-item">Home</a>
+          <div class="nav-item active">Flight list</div>
+          <div class="nav-item">Check-in</div>
+          <div class="nav-item">Boarding</div>
+          <div class="nav-item">Baggage</div>
+          <div class="nav-item">Weight & balance</div>
+          <div class="nav-item">Reports</div>
+          <div class="nav-item" onclick="console.log('Sign out action triggered.')">Sign out</div>
+          <div class="nav-footer">Signed in as Crew Ops</div>
+          <div class="nav-footer" style="margin-top: 8px;">User ID: <span id="user-id-display">Loading...</span></div>
+        </aside>
+
+        <section class="dash-main">
+          
+          <!-- Tab Navigation -->
+          <div class="tab-container" id="tab-container-element">
+            <h3 style="margin-right: 20px; color: var(--text);">✈ Departure Flight List</h3>
+          </div>
+          
+          <!-- LIST VIEW (Flight Table) -->
+          <div id="list-view-content" style="display: block;">
+            <!-- [Content same as before] -->
+            <div class="filter-bar">
+              <input type="text" id="filter-station" class="main-input" placeholder="Enter station or airport code (e.g., DAC)" value="DAC" />
+              <button class="btn btn-search btn-blue-theme">Flight Search</button>
+              <input type="date" id="filter-date" class="date-select" value="2025-11-16">
+              <select id="filter-status" class="status-select">
+                <option value="">Status: All Operational</option>
+                <option value="Flight Closed">Flight Closed</option>
+                <option value="CKC-BDC">CKC-BDC</option>
+                <option value="CKC-BDO">CKC-BDO</option>
+                <option value="CKO">CKO</option>
+                <option value="OPN">OPN</option>
+                <option value="XLD">XLD</option>
+              </select>
+            </div>
+
+            <div class="summary-row">
+              <div id="entries-summary">Showing 1 to 7 of 7 entries</div>
+              <button class="btn btn-export btn-blue-theme">Export List</button>
+            </div>
+
+            <div class="table-wrap" style="overflow-x:auto;">
+              <table id="flight-table">
+                <thead>
+                  <tr>
+                    <th>FLIGHT</th>
+                    <th>ROUTE</th>
+                    <th>DATE</th>
+                    <th>STD</th>
+                    <th>STATUS</th>
+                    <th>AIR-REG</th>
+                    <th>GATE</th>
+                    <th>P/C/B</th>
+                    <th>ACTION</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <!-- Rows injected by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+          
+          <!-- DASHBOARD VIEW (Initially Hidden) -->
+          <div id="dashboard-view-content" style="display: none;">
+            <!-- Flight Header -->
+            <div class="dashboard-header">
+                <div style="flex:0 0 auto;">
+                    <h2 style="font-weight: 700; font-size: 20px; margin-bottom: 0;">Flight Dashboard</h2>
+                </div>
+                <div class="flight-details-bar">
+                    <div>Flight: <strong id="dash-flight">BS101</strong></div>
+                    <div>Date: <strong id="dash-date">2025-11-16</strong></div>
+                    <div>STD: <strong id="dash-etd">14:00</strong></div> 
+                    <div>Gate: <strong id="dash-gate">A12</strong></div>
+                </div>
+                <div style="flex:0 0 auto; text-align:right;">
+                    <div style="font-size:10px; color:#64748b; font-weight:800; margin-bottom:2px; text-transform:uppercase; letter-spacing:0.5px;">P/C/B</div>
+                    <div style="font-weight: 700; font-size: 16px; background:#e0f2fe; color:#0369a1; padding: 6px 12px; border-radius: 6px; display:inline-block; margin-bottom: 5px;">153 / 0 / 0</div>
+                    <div style="font-size: 13px; font-weight: 600; color: #16a34a;">Status: Check-in Open</div>
+                </div>
+            </div>
+
+            <!-- Sub-Tabs -->
+            <div class="flight-tabs">
+                <div class="flight-tab active">Check-in</div>
+                <div class="flight-tab">Boarding</div>
+                <div class="flight-tab">Reports</div>
+            </div>
+            
+            <!-- Seat Map Placeholder -->
+            <div class="seat-map-placeholder">
+                [ Seat Map Area - To Be Implemented ]
+            </div>
+            
+            <!-- Passenger List Section -->
+            <div class="passenger-list-section">
+                
+                <div class="passenger-controls">
+                    <div id="active-search-filters"></div>
+                    <div class="pax-search-container">
+                        <input type="text" id="pax-search-input" placeholder="PNR, Name, Ticket Number">
+                        <button class="btn btn-search btn-blue-theme" id="pax-search-btn">Search All</button>
+                    </div>
+                    <div class="pax-filters-row">
+                        <button class="filter-btn">Checked by me</button>
+                        <button class="filter-btn">Passenger Type</button>
+                        <button class="filter-btn">Excess Bag</button>
+                        <button class="filter-btn">SSR</button>
+                        <button class="filter-btn">Remark</button>
+                        <button class="filter-btn dropdown-trigger">Status (All) ▾</button>
+                    </div>
+                </div>
+
+                <h4>Passenger List</h4>
+
+                <div class="table-wrap" style="overflow-x:auto;">
+                    <table id="passenger-table">
+                        <thead>
+                            <tr>
+                                <th><input type="checkbox"></th>
+                                <th>Name</th>
+                                <th>SEAT</th>
+                                <th>SEQ</th>
+                                <th>ID/Passport</th>
+                                <th>TYPE</th>
+                                <th>PNR</th>
+                                <th>BAGGAGE</th>
+                                <th>STATUS</th>
+                                <th>CABIN</th>
+                                <th>TKT</th>
+                                <th>I/O Status</th>
+                                <th>ACTIONS</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- BAGGAGE MANAGEMENT PANEL (Initially Hidden) -->
+                <div id="baggage-management-panel" class="baggage-management-panel">
+                    <!-- Dynamic Content -->
+                </div>
+                
+                <div class="check-in-footer">
+                    <button class="btn btn-blue-theme" style="padding: 12px 40px; font-size: 16px;">Check-in</button>
+                </div>
+            </div>
+          </div>
+          
+        </section>
+      </div>
+    </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    
+    let app, db, auth, userId = 'anonymous';
+    
+    async function initFirebase() {
+      try {
+        app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+        
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        if (initialAuthToken) { await signInWithCustomToken(auth, initialAuthToken); } 
+        else { await signInAnonymously(auth); }
+        
+        userId = auth.currentUser?.uid || crypto.randomUUID();
+        document.getElementById('user-id-display').textContent = userId;
+        console.log("Firebase initialized. User ID:", userId);
+      } catch (error) { console.error("Firebase initialization failed:", error); }
+    }
+    
+    // --- DATA ---
+    const flightList = [
+      { flight: 'BS101', route: 'CGP-DAC', date: '16 Nov', std: '14:30', reg: 'G-XLEB', gate: 'A1', pcb: '250/10/30', action: 'CKC-BDC', status: 'On Time' },
+      { flight: 'BS103', route: 'DAC-CGP', date: '16 Nov', std: '15:00', reg: 'N751AN', gate: 'B2', pcb: '200/8/0', action: 'CKO', status: 'On Time' },
+      { flight: 'BS143', route: 'DAC-ZYL', date: '16 Nov', std: '16:00', reg: 'N801DN', gate: 'C1', pcb: '180/43/22', action: 'Flight Closed', status: 'Delay' },
+      { flight: 'BS205', route: 'DAC-JFK', date: '17 Nov', std: '17:00', reg: 'A6-EEO', gate: 'D4', pcb: '300/12/30', action: 'OPN', status: 'Delay' },
+      { flight: 'BS207', route: 'DAC-LHR', date: '17 Nov', std: '18:30', reg: 'VT-JBA', gate: 'E1', pcb: '280/15/25', action: 'CKC-BDO', status: 'Boarding' },
+      { flight: 'BS311', route: 'DAC-KUL', date: '17 Nov', std: '19:15', reg: 'PK-GFA', gate: 'F3', pcb: '190/7/15', action: 'OPN', status: 'On Time' },
+      { flight: 'BS315', route: 'DAC-SIN', date: '18 Nov', std: '20:00', reg: 'B-LRA', gate: 'G2', pcb: '210/9/18', action: 'XLD', status: 'On Time' },
+    ];
+
+    const passengerData = [
+        { _uid: 1, name: 'Aktar/Reshma/Mrs', seat: '12A', seq: '001', id: '12345', type: 'F', pnr: 'DR7PYV(3)', bags: '0/0', status: 'Checked-in', tkt: '9876543210/1', io_status: 'I', cabin: 'Y' },
+        { _uid: 2, name: 'Hasan/Juyel/Mr', seat: '12B', seq: '002', id: '12345', type: 'M', pnr: 'DR7PYV(3)', bags: '0/0', status: 'Checked-in', tkt: '9876543211/2', io_status: 'I', cabin: 'Y' },
+        { _uid: 6, name: 'Aktar/Baby/Miss', seat: '12A', seq: '006', id: 'INF001', type: 'I', pnr: 'DR7PYV(3)', bags: '0/0', status: 'Checked-in', tkt: '9876543231/1', io_status: 'I', cabin: 'Y' },
+        { _uid: 3, name: 'Smith/John/Mr', seat: '14C', seq: '003', id: '67890', type: 'M', pnr: 'AB12CD', bags: '1/20', status: 'Checked-in', tkt: '9876543222/1', io_status: 'O', cabin: 'J' },
+        { _uid: 4, name: 'Doe/Jane/Ms', seat: '14D', seq: '004', id: '67891', type: 'F', pnr: 'AB12CD', bags: '0/0', status: 'Boarded', tkt: '9876543223/1', io_status: 'O', cabin: 'Y' },
+        { _uid: 5, name: 'Rahman/Ayan/Mstr', seat: '15A', seq: '005', id: 'CHD001', type: 'C', pnr: 'CHD99X', bags: '1/10', status: 'Checked-in', tkt: '9876543230/2', io_status: 'O', cabin: 'Y' }
+    ];
+
+    // --- APP STATE ---
+    const appState = {
+        currentView: 'list', 
+        loadedFlight: null
+    };
+
+    // --- TAB LOGIC ---
+    const themeCycle = ['blue', 'green', 'purple'];
+    let tabs = [ { id: 1, title: 'New Flight', theme: 'blue' } ];
+    let currentTabId = 1;
+    let nextTabId = 2;
+
+    const tabContainerElement = document.getElementById('tab-container-element');
+    const listViewContent = document.getElementById('list-view-content');
+    const dashboardViewContent = document.getElementById('dashboard-view-content');
+
+    const dashFlight = document.getElementById('dash-flight');
+    const dashDate = document.getElementById('dash-date');
+    const dashEtd = document.getElementById('dash-etd');
+    const dashGate = document.getElementById('dash-gate');
+    
+    const paxSearchInput = document.getElementById('pax-search-input');
+    const paxSearchBtn = document.getElementById('pax-search-btn');
+    const activeFiltersContainer = document.getElementById('active-search-filters');
+    const baggagePanel = document.getElementById('baggage-management-panel');
+
+    let selectedPassengerUids = new Set();
+    let currentFilteredPassengers = [...passengerData];
+
+    // --- FUNCTIONS ---
+    
+    window.clearPassengerFilter = function() {
+        activeFiltersContainer.innerHTML = '';
+        currentFilteredPassengers = [...passengerData];
+        selectedPassengerUids.clear();
+        renderPassengers(currentFilteredPassengers);
+        renderBaggageManagement();
+    };
+
+    window.unselectPassengerByUid = function(uid) {
+        selectedPassengerUids.delete(uid);
+        updateFilterTags(currentFilteredPassengers);
+        renderPassengers(currentFilteredPassengers);
+        renderBaggageManagement();
+    };
+
+    window.togglePassengerSelection = function(uid, isChecked) {
+        if (isChecked) {
+            selectedPassengerUids.add(uid);
+        } else {
+            selectedPassengerUids.delete(uid);
+        }
+        updateFilterTags(currentFilteredPassengers); 
+        renderBaggageManagement();
+    };
+    
+    // New: Auto-assign seats function
+    window.autoAssignSeats = function(pnr) {
+        // 1. Find the container for this PNR (requires data-pnr attribute on the group div)
+        const pnrGroup = document.querySelector(`.pnr-group[data-pnr="${pnr}"]`);
+        if (!pnrGroup) return;
+
+        // 2. Get all seat inputs in this group
+        const seatInputs = pnrGroup.querySelectorAll('.seat-input');
+        if (seatInputs.length < 2) return; // Nothing to auto-fill if only 1 pax
+
+        // 3. Get value of first input
+        const startSeat = seatInputs[0].value.trim().toUpperCase();
+        if (!startSeat) return; 
+
+        // 4. Parse row and letter (e.g. "12A" -> 12, "A")
+        const match = startSeat.match(/^(\d+)([A-Z])$/);
+        if (!match) return; 
+
+        let row = parseInt(match[1]);
+        let colChar = match[2];
+
+        // 5. Fill subsequent inputs
+        for (let i = 1; i < seatInputs.length; i++) {
+            // Increment char code
+            colChar = String.fromCharCode(colChar.charCodeAt(0) + 1);
+            seatInputs[i].value = `${row}${colChar}`;
+        }
+    };
+    
+    // New: Split Logic function
+    window.splitBaggageRows = function(pnr) {
+        const group = document.querySelector(`.pnr-group[data-pnr="${pnr}"]`);
+        if(!group) return;
+
+        // Find all hidden input containers and split links
+        const hiddenContainers = group.querySelectorAll('.secondary-pax-inputs');
+        const splitLink = group.querySelector('.split-link');
+
+        // Reveal inputs
+        hiddenContainers.forEach(el => {
+            el.style.display = 'contents'; // Makes children behave as direct grid/flex items
+        });
+        
+        // Hide the split link
+        if(splitLink) splitLink.style.display = 'none';
+    };
+
+    function handlePassengerSearch() {
+        const query = paxSearchInput.value.trim();
+        
+        if (query.toUpperCase().startsWith('P/')) {
+            const pnr = query.substring(2).toUpperCase(); 
+            
+            activeFiltersContainer.innerHTML = ''; 
+            const pnrTag = document.createElement('div');
+            pnrTag.className = 'search-filter-tag';
+            pnrTag.innerHTML = `<span>PNR: ${pnr}</span><span class="close-tag" onclick="clearPassengerFilter()">×</span>`;
+            activeFiltersContainer.appendChild(pnrTag);
+            
+            const filtered = passengerData.filter(p => p.pnr.toUpperCase().includes(pnr));
+            currentFilteredPassengers = filtered;
+            
+            selectedPassengerUids.clear();
+            filtered.forEach(p => selectedPassengerUids.add(p._uid));
+            
+            updateFilterTags(filtered, pnr);
+            renderPassengers(filtered);
+            renderBaggageManagement();
+            
+            paxSearchInput.value = '';
+        } else {
+            const lowerQuery = query.toLowerCase();
+            const filtered = passengerData.filter(p => 
+                p.name.toLowerCase().includes(lowerQuery) ||
+                p.pnr.toLowerCase().includes(lowerQuery) ||
+                p.tkt.includes(query) ||
+                p.seat.toLowerCase().includes(lowerQuery)
+            );
+            currentFilteredPassengers = filtered;
+            activeFiltersContainer.innerHTML = ''; 
+            renderPassengers(filtered);
+        }
+    }
+
+    function updateFilterTags(filteredPassengers, pnrQuery = '') {
+        const existingPnrTag = document.querySelector('.search-filter-tag');
+        activeFiltersContainer.innerHTML = '';
+        if(existingPnrTag) activeFiltersContainer.appendChild(existingPnrTag);
+
+        filteredPassengers.forEach(p => {
+            if (selectedPassengerUids.has(p._uid)) {
+                const nameTag = document.createElement('div');
+                nameTag.className = 'name-filter-tag';
+                nameTag.innerHTML = `<span>${p.name}</span><span class="close-tag" onclick="unselectPassengerByUid(${p._uid})">×</span>`; 
+                activeFiltersContainer.appendChild(nameTag);
+            }
+        });
+    }
+
+    // --- BAGGAGE PANEL LOGIC ---
+    function renderBaggageManagement() {
+        if (selectedPassengerUids.size === 0) {
+            baggagePanel.style.display = 'none';
+            baggagePanel.innerHTML = '';
+            return;
+        }
+
+        const selectedPax = passengerData.filter(p => selectedPassengerUids.has(p._uid));
+        const groups = {};
+        selectedPax.forEach(p => {
+            if (!groups[p.pnr]) groups[p.pnr] = [];
+            groups[p.pnr].push(p);
+        });
+
+        let html = `<h5>Baggages Management</h5>`;
+        const pnrKeys = Object.keys(groups);
+
+        pnrKeys.forEach((pnr, index) => {
+            if (index > 0) html += `<div class="separator-line"></div>`;
+            
+            html += `<div class="pnr-group" data-pnr="${pnr}">
+                <div style="font-size:11px; color:#64748b; margin-bottom:5px;">PNR: <strong>${pnr}</strong></div>`;
+            
+            const groupSize = groups[pnr].length;
+
+            groups[pnr].forEach((p, idx) => {
+                const isFirst = idx === 0;
+                const autoButtonHtml = isFirst 
+                    ? `<button class="auto-btn" onclick="autoAssignSeats('${pnr}')">Auto</button>` 
+                    : `<div style="width: 58px;"></div>`; 
+
+                // Split link only on first row if group has multiple pax
+                const splitLink = (isFirst && groupSize > 1) 
+                    ? `<a class="split-link" onclick="splitBaggageRows('${pnr}')">Split</a>` 
+                    : '';
+                
+                let fieldsHtml = '';
+                
+                if (isFirst) {
+                    fieldsHtml = `
+                        <div class="field-group">
+                            <label>Quantity</label>
+                            <input type="number" value="">
+                        </div>
+                        <div class="field-group">
+                            <label>Weight (20/10/20)</label>
+                            <input type="text" class="weight-input" placeholder="10/20/30">
+                        </div>
+                        <div class="field-group">
+                            <label>Over Weight</label>
+                            <input type="number" value="0" readonly style="background:#f1f5f9;">
+                        </div>
+                        <div class="action-links">
+                            <a>Handle</a>
+                            ${splitLink}
+                        </div>
+                    `;
+                } else {
+                    fieldsHtml = `
+                    <div class="secondary-pax-inputs" style="display:none;">
+                        <div class="field-group">
+                            <label>Quantity</label>
+                            <input type="number" value="">
+                        </div>
+                        <div class="field-group">
+                            <label>Weight (20/10/20)</label>
+                            <input type="text" class="weight-input" placeholder="10/20/30">
+                        </div>
+                        <div class="field-group">
+                            <label>Over Weight</label>
+                            <input type="number" value="0" readonly style="background:#f1f5f9;">
+                        </div>
+                        <div class="action-links">
+                            <a>Handle</a>
+                        </div>
+                    </div>
+                    `;
+                }
+
+                html += `
+                <div class="pax-row">
+                    <div class="pax-name">${p.name}</div>
+                    <div class="field-group">
+                        <label>Seat</label>
+                        <input type="text" class="seat-input" value="${p.seat}">
+                    </div>
+                    ${autoButtonHtml}
+                    ${fieldsHtml}
+                </div>`;
+            });
+            html += `</div>`;
+        });
+        
+        html += `<div style="text-align:right; margin-top:15px;"><button class="btn btn-blue-theme" style="padding: 8px 20px;">Finalize Baggage</button></div>`;
+
+        baggagePanel.innerHTML = html;
+        baggagePanel.style.display = 'block';
+    }
+
+    function renderPassengers(data) {
+        const tbody = document.querySelector('#passenger-table tbody');
+        tbody.innerHTML = '';
+        if (data.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="12" style="text-align:center; padding:20px; color:#64748b;">No passengers found</td></tr>';
+            return;
+        }
+        data.forEach(p => {
+            const isSelected = selectedPassengerUids.has(p._uid);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td><input type="checkbox" ${isSelected ? 'checked' : ''} onchange="togglePassengerSelection(${p._uid}, this.checked)"></td>
+                <td>${p.name}</td>
+                <td>${p.seat}</td>
+                <td>${p.seq}</td>
+                <td>${p.id}</td>
+                <td>${p.type}</td>
+                <td>${p.pnr}</td>
+                <td>${p.bags}</td>
+                <td style="color:${p.status === 'Checked-in' ? '#16a34a' : '#0369a1'}; font-weight:600;">${p.status}</td>
+                <td>${p.cabin}</td>
+                <td>${p.tkt}</td>
+                <td><span class="io-status ${p.io_status.toLowerCase()}">${p.io_status}</span></td>
+                <td><select style="padding:4px; border-radius:4px; border:1px solid #ccc;"><option>Options</option></select></td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // --- STANDARD TAB & LIST FUNCTIONS ---
+    function getNextTheme() {
+        const lastTheme = tabs[tabs.length - 1]?.theme || 'blue';
+        const idx = themeCycle.indexOf(lastTheme);
+        return themeCycle[(idx + 1) % themeCycle.length];
+    }
+    function renderTabs() {
+        const elementsToRemove = Array.from(tabContainerElement.children).filter(el => el.tagName !== 'H3');
+        elementsToRemove.forEach(el => el.remove());
+        tabs.forEach(tab => {
+            const isActive = tab.id === currentTabId;
+            const tabEl = document.createElement('div');
+            tabEl.className = `tab ${isActive ? 'active' : ''} ${isActive ? `theme-${tab.theme}` : ''}`;
+            tabEl.innerHTML = `<span>${tab.title}</span>${tabs.length > 1 ? `<span class="tab-close" data-action="close" data-tab-id="${tab.id}">×</span>` : ''}`;
+            tabEl.addEventListener('click', (e) => {
+                if (e.target.dataset.action === 'close') closeTab(tab.id);
+                else handleTabClick(tab.id);
+            });
+            tabContainerElement.appendChild(tabEl);
+        });
+        const addButton = document.createElement('div');
+        addButton.className = 'tab-add';
+        addButton.textContent = '+';
+        addButton.addEventListener('click', addDefaultTab); 
+        tabContainerElement.appendChild(addButton);
+    }
+    function applyThemeToButtons(theme) {
+        const themeClasses = themeCycle.map(t => `btn-${t}-theme`);
+        document.querySelectorAll('.btn-search, .btn-export').forEach(btn => {
+            btn.classList.remove(...themeClasses);
+            btn.classList.add(`btn-${theme}-theme`);
+        });
+    }
+    function updateAppView() {
+        if (appState.currentView === 'dashboard' && appState.loadedFlight) {
+            listViewContent.style.display = 'none';
+            dashboardViewContent.style.display = 'block';
+            const f = appState.loadedFlight;
+            dashFlight.textContent = f.flight;
+            dashDate.textContent = f.date;
+            dashEtd.textContent = f.std;
+            dashGate.textContent = f.gate;
+            if (currentFilteredPassengers.length === 0 || currentFilteredPassengers === passengerData) {
+                 renderPassengers(passengerData); 
+            } else {
+                 renderPassengers(currentFilteredPassengers);
+            }
+            renderBaggageManagement(); // Ensure panel state persists if view swaps
+        } else {
+            listViewContent.style.display = 'block';
+            dashboardViewContent.style.display = 'none';
+            applyFilters();
+        }
+    }
+    function handleTabClick(tabId) {
+        if (currentTabId !== tabId) {
+            currentTabId = tabId;
+            const activeTab = tabs.find(t => t.id === currentTabId);
+            if (activeTab) {
+                applyThemeToButtons(activeTab.theme);
+                const flight = flightList.find(f => f.flight === activeTab.title);
+                if (flight) {
+                    appState.currentView = 'dashboard';
+                    appState.loadedFlight = flight;
+                } else {
+                    appState.currentView = 'list';
+                    appState.loadedFlight = null;
+                }
+            }
+            renderTabs();
+            updateAppView();
+        }
+    }
+    function addNewTab(title, activate = true) {
+        const newTheme = getNextTheme();
+        const newTab = { id: nextTabId, title: title, theme: newTheme };
+        tabs.push(newTab);
+        if (activate) {
+            currentTabId = nextTabId;
+            applyThemeToButtons(newTheme);
+            appState.currentView = 'list';
+            appState.loadedFlight = null;
+        }
+        nextTabId++;
+        renderTabs();
+        if (activate) updateAppView();
+    }
+    function addDefaultTab() { addNewTab('New Flight'); }
+    function handleLoadFlightAction(flightNumber) {
+        const activeTab = tabs.find(t => t.id === currentTabId);
+        if (activeTab) {
+            activeTab.title = flightNumber;
+            const flight = flightList.find(f => f.flight === flightNumber);
+            appState.currentView = 'dashboard';
+            appState.loadedFlight = flight;
+            renderTabs();
+            updateAppView();
+        }
+    }
+    function closeTab(tabIdToClose) {
+        if (tabs.length === 1) return;
+        const index = tabs.findIndex(t => t.id === tabIdToClose);
+        if (index === -1) return;
+        tabs.splice(index, 1);
+        if (currentTabId === tabIdToClose) {
+            currentTabId = tabs[Math.min(index, tabs.length - 1)].id;
+            const activeTab = tabs.find(t => t.id === currentTabId);
+            handleTabClick(activeTab.id); 
+        } else {
+            renderTabs();
+        }
+    }
+    const flightTableBody = document.querySelector('#flight-table tbody');
+    const filterStationInput = document.getElementById('filter-station');
+    const filterDateInput = document.getElementById('filter-date'); 
+    const filterStatusSelect = document.getElementById('filter-status');
+
+    function formatDateToMock(dateString) {
+      if (!dateString) return '';
+      const parts = dateString.split('-'); 
+      if (parts.length !== 3) return dateString; 
+      const day = parseInt(parts[2], 10);
+      const monthIndex = parseInt(parts[1], 10) - 1;
+      const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      return `${day} ${months[monthIndex]}`;
+    }
+    function renderStatusTag(status) {
+        if (!status) return '';
+        if (status === 'Flight Closed') status = 'Closed';
+        if (status === 'OPN') return `<span class="op-status-tag-part blue">${status}</span>`;
+        if (status === 'CKO') return `<span class="op-status-tag-part green">${status}</span>`;
+        if (status === 'Closed' || status === 'XLD') return `<span class="op-status-tag-part red">${status}</span>`;
+        if (status.includes('-')) {
+            const [part1, part2] = status.split('-');
+            let color1 = 'red'; 
+            let color2 = part2 === 'BDO' ? 'green' : 'red';
+            return `<span class="op-status-tag-part ${color1}">${part1}</span>-<span class="op-status-tag-part ${color2}">${part2}</span>`;
+        }
+        return status;
+    }
+    function renderVisualIndicator(status) {
+        let cls = '';
+        if (status === 'On Time') cls = 'on-time';
+        else if (status === 'Delay') cls = 'delayed';
+        else if (status === 'Boarding') cls = 'boarding';
+        return `<div class="indicator-pill ${cls}">${status}</div>`;
+    }
+    function renderFlights(list) {
+      flightTableBody.innerHTML = '';
+      const activeTab = tabs.find(t => t.id === currentTabId);
+      const themeClass = activeTab ? `btn-${activeTab.theme}-theme` : 'btn-blue-theme';
+      list.forEach((f) => {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${f.flight}</td>
+          <td>${f.route}</td>
+          <td>${f.date}</td>
+          <td>${f.std}</td>
+          <td>${renderStatusTag(f.action)}</td> 
+          <td>${f.reg}</td>
+          <td>${f.gate}</td>
+          <td>${f.pcb}</td>
+          <td class="action-cell">
+            <div style="display:flex; align-items:center;">
+                <button class="btn btn-load-flight ${themeClass}" data-flight="${f.flight}">Load Flight</button>
+                ${renderVisualIndicator(f.status)}
+            </div>
+          </td>
+        `;
+        flightTableBody.appendChild(row);
+      });
+      document.querySelectorAll('.btn-load-flight').forEach(button => {
+        button.addEventListener('click', (e) => {
+          const flightNum = e.target.dataset.flight;
+          handleLoadFlightAction(flightNum);
+        });
+      });
+    }
+    function applyFilters() {
+      const station = filterStationInput.value.toLowerCase();
+      const operationalStatus = filterStatusSelect.value; 
+      const rawDate = filterDateInput.value;
+      const filteredDate = formatDateToMock(rawDate);
+      const filtered = flightList.filter((f) => {
+        const matchStation = f.route.toLowerCase().includes(station) || f.flight.toLowerCase().includes(station);
+        const matchStatus = !operationalStatus || operationalStatus === "All Operational" || f.action === operationalStatus;
+        const matchDate = !rawDate || f.date === filteredDate;
+        return matchStation && matchStatus && matchDate;
+      });
+      renderFlights(filtered);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      initFirebase();
+      renderTabs();
+      updateAppView(); 
+      document.querySelector('.btn-search').addEventListener('click', applyFilters);
+      filterStatusSelect.addEventListener('change', applyFilters); 
+      filterStationInput.addEventListener('input', applyFilters);
+      filterDateInput.addEventListener('change', applyFilters);
+      paxSearchBtn.addEventListener('click', handlePassengerSearch);
+      paxSearchInput.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') handlePassengerSearch();
+      });
+    });
+  </script>
+</body>
+</html>
